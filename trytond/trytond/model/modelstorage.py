@@ -2138,17 +2138,21 @@ class ModelStorage(Model):
                 id_ = data['id']
                 to_delete = set()
                 for fname, field in ffields.items():
+                    if (fname not in self._computed_cache[id_]
+                            and field._type != 'binary'
+                            and (not isinstance(field, fields.Function)
+                                or not field.getter_with_context)):
+                        self._computed_cache[id_][fname] = data[fname]
+
                     fvalue = data[fname]
                     if field._type in {
                             'many2one', 'one2one', 'one2many', 'many2many',
                             'reference'}:
+                        if fname != name:
+                            continue
                         fvalue = instantiate(field, data[fname], data)
                     if id_ == self.id and fname == name:
                         value = fvalue
-                    if (fname not in self._computed_cache[id_]
-                            and (not isinstance(field, fields.Function)
-                                or not field.getter_with_context)):
-                        self._computed_cache[id_][fname] = data[fname]
                     if fname not in self._local_cache[id_]:
                         self._local_cache[id_][fname] = fvalue
                     if (field._type in no_transaction_cache

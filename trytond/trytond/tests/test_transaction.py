@@ -459,3 +459,45 @@ class SavepointTestCase(TestCase):
 
         with self.assertRaises(AttributeError):
             Model.method_w_exception(4, AttributeError)
+
+    def test_caches_clearing_on_commit(self):
+        "Test caches are cleared on commits"
+        with Transaction().start(DB_NAME, USER) as transaction:
+            pool = Pool()
+            Model = pool.get('test.modelsql.read')
+            record, = Model.create([{
+                        'name': 'Record',
+                        'targets': [('create', [{'name': 'Target'}])],
+                        }])
+
+            cache = transaction.get_cache()
+            computed_cache = transaction.get_computed_cache()
+
+        self.assertNotIn(Model.__name__, cache)
+        self.assertNotIn(Model.__name__, computed_cache)
+
+    def test_caches_clearing_on_rollback(self):
+        "Test caches are cleared on rollbacks"
+        with Transaction().start(DB_NAME, USER) as transaction:
+            pool = Pool()
+            Model = pool.get('test.modelsql.read')
+            record, = Model.create([{
+                        'name': 'Record',
+                        'targets': [('create', [{'name': 'Target'}])],
+                        }])
+
+            record_id = record.id
+
+        with Transaction().start(DB_NAME, USER) as transaction:
+            pool = Pool()
+            Model = pool.get('test.modelsql.read')
+            cache = transaction.get_cache()
+            computed_cache = transaction.get_computed_cache()
+
+            record = Model(record_id)
+            # Ensure some data are in the caches
+            record.targets
+            transaction.rollback()
+
+        self.assertNotIn(Model.__name__, cache)
+        self.assertNotIn(Model.__name__, computed_cache)
