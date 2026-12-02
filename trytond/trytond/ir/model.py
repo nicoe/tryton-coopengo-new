@@ -924,6 +924,12 @@ class ModelFieldAccess(
         if access:
             return accesses
         for field in fields:
+            if field.startswith('_'):
+                continue
+            if '.' in field:
+                continue
+            if field.endswith(':string'):
+                field = field[:-len(':string')]
             if not accesses.get(field, True):
                 if raise_exception:
                     groups = Group.browse(User.get_groups())
