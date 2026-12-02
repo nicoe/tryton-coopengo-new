@@ -9,6 +9,7 @@ from email import charset
 
 import __main__
 from lxml import etree, objectify
+from ._safe_genshi import genshi_patch
 
 try:
     from requests import utils as requests_utils
@@ -45,3 +46,5 @@ if requests_utils:
     requests_utils.default_user_agent = default_user_agent
 
 decimal.DefaultContext.prec = int(os.environ.get('TRYTOND_DECIMAL_PREC', 28))
+
+genshi_patch()
