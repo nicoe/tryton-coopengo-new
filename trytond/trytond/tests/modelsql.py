@@ -188,6 +188,19 @@ class ModelTranslation(ModelSQL):
     name = fields.Char("Name", translate=True)
 
 
+class ModelTranslationName(ModelSQL):
+    "ModelSQL with the 'name' field translated"
+    __name__ = 'test.modelsql.name_translated'
+
+    name = fields.Char("Name", translate=True)
+
+
+class ModelNoTranslation(ModelSQL):
+    __name__ = 'test.modelsql.no_translation'
+
+    name = fields.Char("Name", translate=False)
+
+
 class ModelCheck(ModelSQL):
     "ModelSQL with check constraint"
     __name__ = 'test.modelsql.check'
@@ -263,6 +276,8 @@ def register(module):
         ModelSQLForeignKeyTarget,
         NullOrder,
         ModelTranslation,
+        ModelTranslationName,
+        ModelNoTranslation,
         ModelCheck,
         ModelUnique,
         ModelExclude,
