@@ -1896,11 +1896,19 @@ class ModelStorage(Model):
         return self._transaction_cache[self.__name__]
 
     def __getattr__(self, name):
-        try:
-            return super().__getattr__(name)
-        except AttributeError:
-            if name.startswith('_') or self.id is None or self.id < 0:
-                raise
+        if name.startswith('__') and name.endswith('__'):
+            raise AttributeError(
+                f"{self.__name__} Model has no attribute {name!r}")
+
+        if self._values is not None:
+            try:
+                return self._values[name]
+            except KeyError:
+                pass
+
+        if name.startswith('_') or self.id is None or self.id < 0:
+            raise AttributeError(
+                f"{self.__name__} Model has no attribute {name!r}")
 
         self._local_cache.refresh()
 
@@ -1913,7 +1921,8 @@ class ModelStorage(Model):
         try:
             field = self._fields[name]
         except KeyError:
-            raise AttributeError('"%s" has no attribute "%s"' % (self, name))
+            raise AttributeError(
+                f"{self.__name__} Model has no field {name!r}")
 
         try:
             if field._type not in (
