@@ -86,5 +86,42 @@ class ResTestCase(ModuleTestCase):
         self.assertFalse(Warning_.check('test'))
         self.assertFalse(Warning_.check('test'))
 
+    @with_transaction()
+    def test_user_warning_format(self):
+        "Test format of user warning"
+        pool = Pool()
+        Warning_ = pool.get('res.user.warning')
+        Record = pool.get('res.user')
+        transaction = Transaction()
+
+        key1 = Warning_.format('test', [Record(1)])
+
+        transaction.create_records[Record.__name__].append(1)
+        key2 = Warning_.format('test', [Record(1)])
+
+        self.assertNotEqual(key1, key2)
+
+    @with_transaction()
+    def test_user_set_preferences(self):
+        "Test set preferences of user"
+        pool = Pool()
+        User = pool.get('res.user')
+
+        user = User(login='user', administrator=False)
+        user.save()
+
+        with Transaction().set_user(user.id):
+            User.set_preferences({
+                    'login': 'foo',
+                    'name': "User",
+                    'language': 'en',
+                    'administrator': True,
+                    })
+
+        self.assertEqual(user.login, 'user')
+        self.assertEqual(user.name, "User")
+        self.assertEqual(user.language.code, 'en')
+        self.assertEqual(user.administrator, False)
+
 
 del ModuleTestCase
