@@ -8,6 +8,7 @@ from email import charset
 
 import __main__
 from lxml import etree, objectify
+from ._safe_genshi import genshi_patch
 
 try:
     from requests import utils as requests_utils
@@ -41,3 +42,5 @@ def default_user_agent(name="Tryton"):
 
 if requests_utils:
     requests_utils.default_user_agent = default_user_agent
+
+genshi_patch()
