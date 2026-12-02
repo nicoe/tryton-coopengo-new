@@ -1323,6 +1323,9 @@ class ModelSQL(ModelStorage):
             if fname.startswith('_'):
                 continue
             field = cls._fields[fname]
+            if (not isinstance(field, fields.FieldTranslate)
+                    or not field.translate):
+                raise ValueError(f"{fname} is not translatable")
             if not hasattr(field, 'get'):
                 if getattr(field, 'translate', False):
                     translations = Translation.get_ids(
