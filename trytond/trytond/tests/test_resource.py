@@ -235,3 +235,5 @@ class ResourceTestCase(TestCase):
                 Note.read([note_id], ['message'])
             with self.assertRaises(AccessError):
                 Note.delete([note_id])
+            with self.assertRaises(AccessError):
+                Note.export_data([note_id], ['message'])
