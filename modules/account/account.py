@@ -34,6 +34,23 @@ from .exceptions import (
 from .move import DescriptionOriginMixin
 
 
+# We're using a custom function field in order not to group the reads of the
+# field using this function field with those of the fields sharing the same
+# getter because for some reads (like when 'cumulate' is set in the context)
+# this results in useless queries
+class CumulateCreditDebitFunction(fields.Function):
+
+    @property
+    def getter(self):
+        if Transaction().context.get('cumulate'):
+            return 'get_credit_debit'
+        return 'get_cumulate_get_credit_debit'
+
+    @getter.setter
+    def getter(self, value):
+        pass
+
+
 def TypeMixin(template=False):
 
     class Mixin:
@@ -911,13 +928,12 @@ class Account(
                 'invisible': ~Eval('line_count', -1),
                 }),
         'get_credit_debit')
-    amount_second_currency = fields.Function(Monetary(
+    amount_second_currency = CumulateCreditDebitFunction(Monetary(
             "Amount Second Currency",
             currency='second_currency', digits='second_currency',
             states={
                 'invisible': ~Eval('second_currency'),
-                }),
-        'get_credit_debit')
+                }))
     line_count = fields.Function(
         fields.Integer("Line Count"), 'get_credit_debit')
     note = fields.Text('Note')
@@ -1132,6 +1148,10 @@ class Account(
                 cls._cumulate(fiscalyears, c_accounts, cumulate_names, result,
                     cls.get_credit_debit)
         return result
+
+    @classmethod
+    def get_cumulate_get_credit_debit(cls, accounts, names):
+        return cls.get_credit_debit(accounts, names)
 
     @classmethod
     def _cumulate(
@@ -1450,13 +1470,12 @@ class AccountParty(ActivePeriodMixin, ModelSQL):
     debit = fields.Function(Monetary(
             "Debit", currency='currency', digits='currency'),
         'get_credit_debit')
-    amount_second_currency = fields.Function(Monetary(
+    amount_second_currency = CumulateCreditDebitFunction(Monetary(
             "Amount Second Currency",
             currency='second_currency', digits='second_currency',
             states={
                 'invisible': ~Eval('second_currency'),
-                }),
-        'get_credit_debit')
+                }))
     line_count = fields.Function(
         fields.Integer("Line Count"), 'get_credit_debit')
     second_currency = fields.Many2One(
@@ -1651,6 +1670,10 @@ class AccountParty(ActivePeriodMixin, ModelSQL):
                     fiscalyears, c_records, cumulate_names, result,
                     cls.get_credit_debit, deferral=None)
         return result
+
+    @classmethod
+    def get_cumulate_get_credit_debit(cls, accounts, names):
+        return cls.get_credit_debit(accounts, names)
 
     def get_currency(self, name):
         return self.company.currency.id
