@@ -218,6 +218,15 @@ else:
     Bus = LongPollingBus
 
 
+@app.route('/<string:database_name>/bus', methods={'OPTIONS'})
+def subscribe_preflight(request, database_name):
+    if not config.getboolean('bus', 'allow_subscribe'):
+        return abort(HTTPStatus.FORBIDDEN)
+    response = Response(None)
+    response.access_control_allow_credentials = True
+    return response
+
+
 @app.route('/<string:database_name>/bus', methods=['POST'])
 @app.session_valid
 def subscribe(request, database_name):
@@ -244,9 +253,11 @@ def subscribe(request, database_name):
         channels, last_message, session.username,
         request.remote_addr, request.path)
     bus_response = Bus.subscribe(database_name, channels, last_message)
-    return Response(
+    response = Response(
         json.dumps(bus_response, cls=JSONEncoder, separators=(',', ':')),
         content_type='application/json')
+    response.access_control_allow_credentials = True
+    return response
 
 
 def notify(title, body=None, priority=1, user=None, client=None):

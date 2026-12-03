@@ -2,11 +2,13 @@
 # this repository contains the full copyright notices and license terms.
 import base64
 import collections
+import functools
 import gzip
 import logging
 import time
 import zlib
 from functools import wraps
+from urllib.parse import urlparse
 
 try:
     from http import HTTPStatus
@@ -52,6 +54,21 @@ TRYTON_SESSION_COOKIE = 'tryton_session'
 logger = logging.getLogger(__name__)
 
 
+@functools.cache
+def _cookie_samesite():
+    if (config.getboolean('bus', 'allow_subscribe')
+            and (cookie_domain := config.get('session', 'cookie_domain'))):
+        bus_url = config.get('bus', 'url_host')
+        bus_domain = urlparse(bus_url).netloc.split('@')[-1].split(':')[0]
+        bus_site = '.'.join(bus_domain.rsplit('.', 2)[-2:])
+        cookie_site = '.'.join(cookie_domain.rsplit('.', 2)[-2:])
+
+        # In order to allow CORS request to the bus on a different site
+        return 'Strict' if cookie_site == bus_site else 'None'
+    else:
+        return 'Strict'
+
+
 def encode_session_cookie(login, userid, token):
     return ':'.join((login, userid, token))
 
@@ -63,9 +80,8 @@ def decode_session_cookie(cookie):
 def add_cookie(response, database, name, value):
     response.set_cookie(name, value,
         max_age=config.getint('session', 'max_age'),
-        path=f'/{database}',
-        domain=config.get('session', 'cookie_domain'),
-        secure=True, httponly=True, samesite='Strict')
+        path=f'/{database}', domain=config.get('session', 'cookie_domain'),
+        secure=True, httponly=True, samesite=_cookie_samesite())
 
 
 def add_auth_cookies(response, database, username, userid, token):
@@ -77,7 +93,7 @@ def remove_cookie(response, database, name):
     response.set_cookie(
         name, '', expires=0, path=f'/{database}',
         domain=config.get('session', 'cookie_domain'),
-        secure=True, httponly=True, samesite='Strict')
+        secure=True, httponly=True, samesite=_cookie_samesite())
 
 
 def remove_auth_cookies(response, database):

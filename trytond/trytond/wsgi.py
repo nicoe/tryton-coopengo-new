@@ -213,17 +213,21 @@ class TrytondWSGI(object):
                 else:
                     response = data
 
-            if origin and isinstance(response, BaseResponse):
-                response.headers['Access-Control-Allow-Origin'] = origin
-                response.headers['Vary'] = 'Origin'
-                method = request.headers.get('Access-Control-Request-Method')
-                if method:
-                    response.headers['Access-Control-Allow-Methods'] = method
-                headers = request.headers.get('Access-Control-Request-Headers')
-                if headers:
-                    response.headers['Access-Control-Allow-Headers'] = headers
-                response.headers['Access-Control-Max-Age'] = config.getint(
-                    'web', 'cache_timeout')
+            if (origin and origin != 'null'
+                    and isinstance(response, BaseResponse)):
+                response.access_control_allow_origin = origin
+                response.vary = 'Origin'
+
+                if response.access_control_allow_credentials:
+                    if not request.access_control_request_method:
+                        abort(HTTPStatus.BAD_REQUEST)
+                    if not response.access_control_allow_methods:
+                        response.access_control_allow_methods = \
+                            [request.access_control_request_method]
+                    if not response.access_control_max_age:
+                        response.access_control_max_age = config.getint(
+                            'web', 'cache_timeout')
+
             return response(environ, start_response)
         finally:
             logger.info('%s in %i ms', request, duration())
