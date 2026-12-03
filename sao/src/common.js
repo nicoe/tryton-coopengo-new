@@ -3912,6 +3912,21 @@
         Sao.common.scrollIntoViewIfNeeded(el);
     };
 
+    // Viewport coordinates of the containing block of a fixed element: it is
+    // the viewport unless an ancestor is transformed (e.g. .modal-dialog)
+    Sao.common.fixed_origin = function(el) {
+        el.css({
+            'position': 'fixed',
+            'top': 0,
+            'left': 0,
+        });
+        let rect = el.get(0).getBoundingClientRect();
+        return {
+            'top': rect.top - (parseFloat(el.css('margin-top')) || 0),
+            'left': rect.left - (parseFloat(el.css('margin-left')) || 0),
+        };
+    };
+
     Sao.common.InputCompletion = Sao.class_(Object, {
         init: function(el, source, match_selected, format) {
             if (!el.is('input')) {
@@ -4106,20 +4121,20 @@
                 this._show();
             }
             this.menu.css('position', 'fixed');
-            this.menu.css('top', 'unset');
             this.menu.css('bottom', 'unset');
+            let origin = Sao.common.fixed_origin(this.menu);
             let parent_size = this.menu.get(0).parentElement.getBoundingClientRect();
             if (window.innerHeight - parent_size.bottom < 200) {
                 this.menu.css('max-height', parent_size.top - 200 - 5);
                 this.menu.css('top', parent_size.top - 5 - Math.min(
                     this.menu.get(0).getBoundingClientRect().height,
-                    parent_size.top -200 -5));
+                    parent_size.top -200 -5) - origin.top);
             } else {
-                this.menu.css('top', parent_size.bottom);
+                this.menu.css('top', parent_size.bottom - origin.top);
                 this.menu.css('max-height',
                     window.innerHeight - 5 - parent_size.bottom);
             }
-            this.menu.css('left', parent_size.left);
+            this.menu.css('left', parent_size.left - origin.left);
         }
     });
 
@@ -4720,22 +4735,24 @@
         },
         updateLocation: menu => {
             let menu_size = menu.get(0).getBoundingClientRect();
-            menu.css('position', 'fixed');
+            menu.css('right', 'unset');
+            menu.css('bottom', 'unset');
+            let origin = Sao.common.fixed_origin(menu);
             let parent_size = menu.get(0).parentElement.getBoundingClientRect();
             if (parent_size.top + menu_size.height > window.innerHeight) {
-                menu.css('bottom', 5)
-                menu.css('top', 'unset')
+                // Anchor to the bottom of the viewport, through top as the
+                // containing block may not be the viewport
                 menu.css('max-height', window.innerHeight - 200);
+                let height = menu.get(0).getBoundingClientRect().height;
+                menu.css('top', window.innerHeight - 5 - height - origin.top);
             } else {
-                menu.css('top', parent_size.top);
-                menu.css('bottom', 'unset')
+                menu.css('top', parent_size.top - origin.top);
             }
             if ((parent_size.right + menu_size.width) > window.innerWidth) {
-                menu.css('right', 'unset');
-                menu.css('left', parent_size.left - menu_size.width);
+                menu.css('left',
+                    parent_size.left - menu_size.width - origin.left);
             } else {
-                menu.css('right', 'unset');
-                menu.css('left', parent_size.right);
+                menu.css('left', parent_size.right - origin.left);
             }
         },
         populate: (menu, model_name, field_name, context, records, edit_entry, view_ids) => {
