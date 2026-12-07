@@ -4,10 +4,10 @@ import datetime
 
 from sql import Table, Literal
 
+from trytond import tx
 from trytond import backend
 from trytond.model import Model
 from trytond.rpc import RPC
-from trytond.transaction import Transaction
 
 
 __all__ = [
@@ -123,14 +123,14 @@ class Bench(Model):
 
     @classmethod
     def setup(cls):
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         if backend.name != 'postgresql':
             raise Exception('Database must be postgresql !')
 
         # Check for test table
         table = Table('tables', 'information_schema')
-        for schema in Transaction().database.search_path:
+        for schema in tx.transaction.database.search_path:
             cursor.execute(*table.select(Literal(1),
                     where=(table.table_name == 'benchmark_table')
                     & (table.table_schema == schema)))
@@ -146,7 +146,7 @@ class Bench(Model):
 
     @classmethod
     def teardown(cls):
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
         cursor.execute('DROP TABLE "benchmark_table"')
 
     @classmethod
@@ -168,14 +168,14 @@ class Bench(Model):
     @classmethod
     @do_bench(100)
     def test_db_latency(cls):
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
         for x in range(1000):
             cursor.execute('SELECT 1')
 
     @classmethod
     def write_db_data(cls, nb):
         bench_table = Table('benchmark_table')
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
         cursor.execute(*bench_table.delete(where=bench_table.id >= 0))
         for x in range(nb):
             cursor.execute(*bench_table.insert(
@@ -191,7 +191,7 @@ class Bench(Model):
     @classmethod
     @do_bench(100)
     def _test_db_read(cls):
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
         cursor.execute('SELECT * FROM "benchmark_table" AS a')
         assert(len(cursor.fetchall()) == 100000)
 

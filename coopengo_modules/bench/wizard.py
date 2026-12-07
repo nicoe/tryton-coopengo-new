@@ -2,8 +2,8 @@
 # this repository contains the full copyright notices and license terms.
 from decimal import Decimal
 
+from trytond import tx
 from trytond.i18n import gettext
-from trytond.transaction import Transaction
 from trytond.exceptions import UserError
 from trytond.model import ModelView, fields
 from trytond.wizard import Wizard, StateView, Button
@@ -17,7 +17,7 @@ class BenchResult(Wizard):
         buttons=[Button('Ok', 'end', 'tryton-ok')])
 
     def default_start(self, name):
-        results = Transaction().context.get('bench_results', None)
+        results = tx.transaction.context.get('bench_results', None)
         if not results:
             raise UserError(gettext('bench.msg_use_plugin'))
         return {
