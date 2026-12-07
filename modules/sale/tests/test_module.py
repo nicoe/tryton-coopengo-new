@@ -2,13 +2,12 @@
 # this repository contains the full copyright notices and license terms.
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin, create_company, set_company)
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class SaleTestCase(
@@ -20,7 +19,7 @@ class SaleTestCase(
     @with_transaction()
     def test_sale_price(self):
         "Test sale price"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -61,7 +60,7 @@ class SaleTestCase(
             prices = Product.get_sale_price([product], quantity=1500)
             self.assertEqual(prices, {product.id: Decimal(5000)})
 
-            with Transaction().set_context(uom=pound.id):
+            with tx.transaction.set_context(uom=pound.id):
                 prices = Product.get_sale_price([product], quantity=0.5)
                 self.assertEqual(prices, {product.id: Decimal('2267.9618')})
                 prices = Product.get_sale_price([product], quantity=1.5)

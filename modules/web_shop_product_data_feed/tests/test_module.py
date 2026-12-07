@@ -8,9 +8,9 @@ from decimal import Decimal
 from itertools import zip_longest
 from unittest.mock import ANY, Mock, patch
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import create_company, set_company
-from trytond.pool import Pool
 from trytond.protocols.wrappers import HTTPStatus
 from trytond.tests.test_tryton import (
     ModuleTestCase, RouteTestCase, with_transaction)
@@ -27,7 +27,7 @@ class WebShopProductDataFeedTestCase(ModuleTestCase):
     @with_transaction()
     def test_data_feed(self):
         "Test data feed"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Carrier = pool.get('carrier')
         CarrierSelection = pool.get('carrier.selection')
@@ -165,7 +165,7 @@ class WebShopProductDataFeedRouteTestCase(RouteTestCase):
 
     @classmethod
     def setUpDatabase(cls):
-        pool = Pool()
+        pool = tx.pool
         cls.Shop = pool.get('web.shop')
 
     def test_data_feed(self):

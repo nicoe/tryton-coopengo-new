@@ -3,7 +3,7 @@
 
 from unittest.mock import Mock, patch
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -14,7 +14,7 @@ class AccountStockAngloSaxonTestCase(ModuleTestCase):
     @with_transaction()
     def test_get_anglo_saxon_move(self):
         'Test _get_anglo_saxon_move'
-        pool = Pool()
+        pool = tx.pool
         Move = pool.get('stock.move')
         Uom = pool.get('product.uom')
         Currency = pool.get('currency.currency')

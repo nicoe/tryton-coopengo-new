@@ -3,9 +3,9 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import (
     ModuleTestCase, activate_module, with_transaction)
 
@@ -24,7 +24,7 @@ class StockShipmentMeasurementsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_move_internal_measurements(self):
         "Test move internal measurements"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -116,7 +116,7 @@ class StockShipmentMeasurementsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_shipment_out_measurements(self):
         "Test shipment out measurements"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -245,7 +245,7 @@ class StockShipmentMeasurementsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_shipment_internal_measurements(self):
         "Test shipment internal measurements"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')

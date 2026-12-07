@@ -3,8 +3,8 @@
 
 from unittest.mock import MagicMock, Mock
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -20,7 +20,7 @@ class IncotermTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_shipment_grouping(self):
         "Test fields to group shipment"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         ShipmentOut = pool.get('stock.shipment.out')
 
@@ -35,7 +35,7 @@ class IncotermTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required(self):
         "Test incoterm required on sale"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         Country = pool.get('country.country')
 
@@ -62,7 +62,7 @@ class IncotermTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required_same_country(self):
         "Test incoterm required on sale with same country"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         Country = pool.get('country.country')
 
@@ -83,7 +83,7 @@ class IncotermTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required_no_country(self):
         "Test incoterm required on sale without country"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
 
         sale = Mock(spec=Sale)

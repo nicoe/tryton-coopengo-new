@@ -3,11 +3,10 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin
 from trytond.modules.currency.tests import create_currency
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class CarrierWeightTestCase(CompanyTestMixin, ModuleTestCase):
@@ -17,7 +16,7 @@ class CarrierWeightTestCase(CompanyTestMixin, ModuleTestCase):
         'purchase_shipment_cost', 'sale_shipment_cost', 'stock_shipment_cost']
 
     def create_carrier(self):
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
@@ -80,7 +79,7 @@ class CarrierWeightTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_get_weight_price(self):
         "Test get_weight_price"
-        transaction = Transaction()
+        transaction = tx.transaction
         carrier = self.create_carrier()
 
         for weights, price in [

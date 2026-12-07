@@ -3,8 +3,8 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import create_company, set_company
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -16,7 +16,7 @@ class ProductMeasurementsTestCase(ModuleTestCase):
     @with_transaction()
     def test_price_list_context_formula_volume(self):
         "Test price list context formula with volume"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         UoM = pool.get('product.uom')
@@ -50,7 +50,7 @@ class ProductMeasurementsTestCase(ModuleTestCase):
     @with_transaction()
     def test_price_list_context_formula_weight(self):
         "Test price list context formula with weight"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         UoM = pool.get('product.uom')

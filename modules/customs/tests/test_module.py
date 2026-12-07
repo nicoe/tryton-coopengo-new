@@ -4,10 +4,9 @@
 from datetime import date
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin, create_company
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
@@ -17,7 +16,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_tariff_code_match_date(self):
         "Test tariff code match date"
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Template = pool.get('product.template')
         Product_TariffCode = pool.get(
@@ -60,7 +59,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_tariff_code_match_country(self):
         "Test tariff code match country"
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Country = pool.get('country.country')
 
@@ -84,7 +83,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_tariff_code_match_country_organization(self):
         "Test Tariff code match country with organization"
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Country = pool.get('country.country')
         Organization = pool.get('country.organization')
@@ -112,7 +111,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_get_tariff_code(self):
         'Test get_tariff_code'
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Template = pool.get('product.template')
         Category = pool.get('product.category')
@@ -146,7 +145,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_duty_rate_match(self):
         'Test duty rate match'
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Rate = pool.get('customs.duty.rate')
         Currency = pool.get('currency.currency')
@@ -184,7 +183,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_duty_rate_compute(self):
         'Test duty rate compute'
-        pool = Pool()
+        pool = tx.pool
         Rate = pool.get('customs.duty.rate')
         Currency = pool.get('currency.currency')
         CurrencyRate = pool.get('currency.currency.rate')
@@ -209,7 +208,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_delete_category(self):
         'Test delete category'
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Category = pool.get('product.category')
         Product_TariffCode = pool.get(
@@ -235,7 +234,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_delete_template(self):
         'Test delete template'
-        pool = Pool()
+        pool = tx.pool
         Tariff = pool.get('customs.tariff.code')
         Template = pool.get('product.template')
         Uom = pool.get('product.uom')
@@ -265,7 +264,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_agent_selection(self):
         "Test agent selection"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Identifier = pool.get('party.identifier')
         Agent = pool.get('customs.agent')
@@ -296,7 +295,7 @@ class CustomsTestCase(CompanyTestMixin, ModuleTestCase):
 
         company = create_company()
 
-        with Transaction().set_context(company=company.id):
+        with tx.transaction.set_context(company=company.id):
             Selection.create([{
                         'to_country': country1,
                         'agent': agent1,

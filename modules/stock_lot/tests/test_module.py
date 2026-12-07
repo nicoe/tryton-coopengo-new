@@ -4,11 +4,10 @@
 import datetime as dt
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class StockLotTestCase(CompanyTestMixin, ModuleTestCase):
@@ -19,7 +18,7 @@ class StockLotTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_products_by_location(self):
         'Test products_by_location'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -105,7 +104,7 @@ class StockLotTestCase(CompanyTestMixin, ModuleTestCase):
                     (storage.id, product.id, lot2.id): 8,
                     (storage.id, product.id, None): 3,
                     })
-            with Transaction().set_context(locations=[storage.id]):
+            with tx.transaction.set_context(locations=[storage.id]):
                 lot1, lot2 = Lot.browse([lot1, lot2])
                 self.assertEqual(lot1.quantity, 5)
                 self.assertEqual(lot2.quantity, 8)
@@ -113,7 +112,7 @@ class StockLotTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_period(self):
         'Test period'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -217,7 +216,7 @@ class StockLotTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_assign_try_with_lot(self):
         "Test Move assign_try with lot"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')

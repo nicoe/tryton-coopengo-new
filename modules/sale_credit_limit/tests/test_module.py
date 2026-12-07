@@ -3,12 +3,12 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.exceptions import UserWarning
 from trytond.modules.account.tests import create_chart, get_fiscalyear
 from trytond.modules.account_invoice.tests import set_invoice_sequences
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -19,7 +19,7 @@ class SaleCreditLimitTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_credit_limit(self):
         'Test check_credit_limit'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Move = pool.get('account.move')
         Journal = pool.get('account.journal')

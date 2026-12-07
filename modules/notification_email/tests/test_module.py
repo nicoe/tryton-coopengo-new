@@ -12,11 +12,10 @@ try:
 except ImportError:
     class CompanyTestMixin:
         pass
+from trytond import tx
 from trytond.modules.notification_email import \
     notification as notification_module
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 FROM = 'tryton@example.com'
 
@@ -33,7 +32,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
         self.addCleanup(lambda: config.set('email', 'from', reset_from))
 
     def _setup_notification(self, recipient_field='create_uid'):
-        pool = Pool()
+        pool = tx.pool
         ModelField = pool.get('ir.model.field')
         Action = pool.get('ir.action')
         Report = pool.get('ir.action.report')
@@ -50,7 +49,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
         report.model = User.__name__
         report.save()
 
-        user = User(Transaction().user)
+        user = User(tx.transaction.user)
         user.email = 'user@example.com'
         user.save()
 
@@ -63,9 +62,9 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
         notification_email.save()
 
     def run_tasks(self, count=None):
-        pool = Pool()
+        pool = tx.pool
         Queue = pool.get('ir.queue')
-        transaction = Transaction()
+        transaction = tx.transaction
         self.assertTrue(transaction.tasks)
         i = 0
         while transaction.tasks:
@@ -81,7 +80,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email(self):
         "Test email notification is sent on trigger"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         Trigger = pool.get('ir.trigger')
         Model = pool.get('ir.model')
@@ -133,7 +132,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_id_recipient(self):
         "Test email notificiation is sent when using id as recipient"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         Trigger = pool.get('ir.trigger')
         Model = pool.get('ir.model')
@@ -175,7 +174,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_delay(self):
         "Test email notification is sent with delay"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         Trigger = pool.get('ir.trigger')
         Model = pool.get('ir.model')
@@ -211,7 +210,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_attachment(self):
         "Test email notificiation with attachment"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         Report = pool.get('ir.action.report')
         User = pool.get('res.user')
@@ -258,7 +257,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_subject(self):
         "Test email notificiation with subject"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         User = pool.get('res.user')
         NotificationEmail = pool.get('notification.email')
@@ -284,7 +283,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_translated_subject(self):
         "Test email notificiation with translated subject"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         User = pool.get('res.user')
         NotificationEmail = pool.get('notification.email')
@@ -301,7 +300,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
         notification_email.subject = 'Notification for ${record.name}'
         notification_email.save()
 
-        with Transaction().set_context(lang='es'):
+        with tx.transaction.set_context(lang='es'):
             notification_email, = NotificationEmail.search([])
             notification_email.subject = 'Notificación para ${record.name}'
             notification_email.save()
@@ -322,7 +321,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_fallback(self):
         "Test email notification fallback"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         Trigger = pool.get('ir.trigger')
         Model = pool.get('ir.model')
@@ -366,7 +365,7 @@ class NotificationEmailTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_notification_email_no_recipient(self):
         "Test email notification no recipient"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         Trigger = pool.get('ir.trigger')
         Model = pool.get('ir.model')

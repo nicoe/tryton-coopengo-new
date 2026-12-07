@@ -3,8 +3,8 @@
 import datetime
 
 import trytond.config as config
+from trytond import tx
 from trytond.exceptions import LoginException
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -37,14 +37,14 @@ class AuthenticationSMSTestCase(ModuleTestCase):
 
     @with_transaction()
     def test_sms_code_default_code(self):
-        pool = Pool()
+        pool = tx.pool
         SMSCode = pool.get('res.user.login.sms_code')
         code = SMSCode.default_code()
         self.assertEqual(len(code), 6)
 
     @with_transaction()
     def test_sms_code_get(self):
-        pool = Pool()
+        pool = tx.pool
         SMSCode = pool.get('res.user.login.sms_code')
 
         record, = SMSCode.create([{'user_id': 1}])
@@ -59,7 +59,7 @@ class AuthenticationSMSTestCase(ModuleTestCase):
 
     @with_transaction()
     def test_sms_code_send(self):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         SMSCode = pool.get('res.user.login.sms_code')
 
@@ -80,7 +80,7 @@ class AuthenticationSMSTestCase(ModuleTestCase):
 
     @with_transaction()
     def test_sms_code_check(self):
-        pool = Pool()
+        pool = tx.pool
         SMSCode = pool.get('res.user.login.sms_code')
 
         record, = SMSCode.create([{'user_id': 1}])
@@ -93,7 +93,7 @@ class AuthenticationSMSTestCase(ModuleTestCase):
 
     @with_transaction()
     def test_user_get_login(self):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         SMSCode = pool.get('res.user.login.sms_code')
 

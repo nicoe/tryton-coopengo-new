@@ -3,10 +3,10 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.modules.product_price_list.price_list import Null
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -28,7 +28,7 @@ class ProductPriceListTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list(self):
         'Test price_list'
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -88,7 +88,7 @@ class ProductPriceListTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_category(self):
         "Test price list with category"
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('product.category')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -142,7 +142,7 @@ class ProductPriceListTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_cost_price(self):
         "Test price list with cost_price formula"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -179,7 +179,7 @@ class ProductPriceListTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_list_price(self):
         "Test price list with list_price formula"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -211,7 +211,7 @@ class ProductPriceListTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_with_none(self):
         "Test price list without price"
-        pool = Pool()
+        pool = tx.pool
         PriceList = pool.get('product.price_list')
         Uom = pool.get('product.uom')
 

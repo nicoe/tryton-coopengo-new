@@ -3,10 +3,9 @@
 import sys
 import unittest
 
+from trytond import tx
 from trytond import backend
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class TestCase(ModuleTestCase):
@@ -16,7 +15,7 @@ class TestCase(ModuleTestCase):
     @with_transaction()
     def test_reverse_relationship(self):
         'Test reverse relationship'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         RelationType = pool.get('party.relation.type')
         Relation = pool.get('party.relation')
@@ -53,7 +52,7 @@ class TestCase(ModuleTestCase):
     @with_transaction()
     def test_without_reverse_relationship(self):
         'Test without reverse relationship'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         RelationType = pool.get('party.relation.type')
         Relation = pool.get('party.relation')
@@ -84,7 +83,7 @@ class TestCase(ModuleTestCase):
     @with_transaction()
     def test_relation_all(self):
         'Test relation all'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         RelationType = pool.get('party.relation.type')
         RelationAll = pool.get('party.relation.all')
@@ -182,7 +181,7 @@ class TestCase(ModuleTestCase):
     @with_transaction()
     def test_party_distance(self):
         "Test party distance"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         RelationType = pool.get('party.relation.type')
         Relation = pool.get('party.relation')
@@ -223,7 +222,7 @@ class TestCase(ModuleTestCase):
         parties = Party.search([])
         self.assertEqual([p.distance for p in parties], [None] * 4)
 
-        with Transaction().set_context(related_party=A.id):
+        with tx.transaction.set_context(related_party=A.id):
             parties = Party.search([])
             self.assertEqual(
                 [(p.name, p.distance) for p in parties],
@@ -239,14 +238,14 @@ class TestCase(ModuleTestCase):
                     'type': another_relation.id,
                     }])
 
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 related_party=A.id, relation_usages=['test']):
             parties = Party.search([])
             self.assertEqual(
                 [(p.name, p.distance) for p in parties],
                 [('A', 0), ('B', 1), ('C', None), ('D', None)])
 
-        with Transaction().set_context(related_party=A.id):
+        with tx.transaction.set_context(related_party=A.id):
             parties = Party.search([])
             self.assertEqual(
                 [(p.name, p.distance) for p in parties],
@@ -255,7 +254,7 @@ class TestCase(ModuleTestCase):
     @with_transaction()
     def test_contact_mechanism_distance(self):
         "Test relation distance"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         RelationType = pool.get('party.relation.type')
@@ -285,7 +284,7 @@ class TestCase(ModuleTestCase):
                     'type': relation.id,
                     }])
 
-        with Transaction().set_context(related_party=A.id):
+        with tx.transaction.set_context(related_party=A.id):
             contact_mechanisms = ContactMechanism.search([])
             self.assertEqual(
                 [c.value for c in contact_mechanisms],

@@ -3,7 +3,7 @@
 import unittest
 import urllib.request
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import (
     TEST_NETWORK, ModuleTestCase, with_transaction)
 
@@ -16,7 +16,7 @@ class ProductImageAttributeTestCase(ModuleTestCase):
     @with_transaction()
     def test_image_attribute(self):
         "Test image with attribute"
-        pool = Pool()
+        pool = tx.pool
         Attribute = pool.get('product.attribute')
         AttributeSet = pool.get('product.attribute.set')
         Image = pool.get('product.image')

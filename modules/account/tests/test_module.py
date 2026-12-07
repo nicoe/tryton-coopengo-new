@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
 
+from trytond import tx
 from trytond.exceptions import UserError
 from trytond.model.exceptions import SQLConstraintError
 from trytond.modules.account.exceptions import PeriodDatesError
@@ -14,13 +15,12 @@ from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin, create_company, set_company)
 from trytond.modules.currency.tests import create_currency
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction, inactive_records
+from trytond.transaction import inactive_records
 
 
 def create_chart(company, tax=False, chart='account.account_template_root_en'):
-    pool = Pool()
+    pool = tx.pool
     AccountTemplate = pool.get('account.account.template')
     TaxTemplate = pool.get('account.tax.template')
     TaxCodeTemplate = pool.get('account.tax.code.template')
@@ -33,7 +33,7 @@ def create_chart(company, tax=False, chart='account.account_template_root_en'):
     if tax:
         tax_account = AccountTemplate(ModelData.get_id(
                 'account', 'account_template_6_3_4_en'))
-        with Transaction().set_user(0):
+        with tx.transaction.set_user(0):
             tax = TaxTemplate()
             tax.name = tax.description = '20% VAT'
             tax.type = 'percentage'
@@ -92,7 +92,7 @@ def create_chart(company, tax=False, chart='account.account_template_root_en'):
 
 
 def get_fiscalyear(company, today=None, start_date=None, end_date=None):
-    pool = Pool()
+    pool = tx.pool
     Sequence = pool.get('ir.sequence.strict')
     SequenceType = pool.get('ir.sequence.type')
     FiscalYear = pool.get('account.fiscalyear')
@@ -120,7 +120,7 @@ def get_fiscalyear(company, today=None, start_date=None, end_date=None):
 
 
 def close_fiscalyear(fiscalyear):
-    pool = Pool()
+    pool = tx.pool
     Journal = pool.get('account.journal')
     Period = pool.get('account.period')
     Account = pool.get('account.account')
@@ -177,7 +177,7 @@ class AccountTestCase(
     @with_transaction()
     def test_account_chart(self):
         'Test creation and update of minimal chart of accounts'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         UpdateChart = pool.get('account.update_chart', type='wizard')
@@ -214,7 +214,7 @@ class AccountTestCase(
     @with_transaction()
     def test_fiscalyear(self):
         'Test fiscalyear'
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         company = create_company()
         with set_company(company):
@@ -226,7 +226,7 @@ class AccountTestCase(
     @with_transaction()
     def test_fiscalyear_create_periods(self):
         'Test fiscalyear create periods'
-        FiscalYear = Pool().get('account.fiscalyear')
+        FiscalYear = tx.pool.get('account.fiscalyear')
 
         company = create_company()
         with set_company(company):
@@ -324,7 +324,7 @@ class AccountTestCase(
     @with_transaction()
     def test_change_period_dates_with_move(self):
         "Test change period dates"
-        pool = Pool()
+        pool = tx.pool
         Period = pool.get('account.period')
         Move = pool.get('account.move')
         Journal = pool.get('account.journal')
@@ -362,7 +362,7 @@ class AccountTestCase(
     @with_transaction()
     def test_account_debit_credit(self):
         'Test account debit/credit'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         FiscalYear = pool.get('account.fiscalyear')
         Journal = pool.get('account.journal')
@@ -482,7 +482,7 @@ class AccountTestCase(
             FiscalYear.create_period([next_fiscalyear])
 
             # Test debit/credit for next year
-            with Transaction().set_context(fiscalyear=next_fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=next_fiscalyear.id):
                 revenue = Account(revenue.id)
                 self.assertEqual((revenue.debit, revenue.credit),
                     (Decimal(0), Decimal(0)))
@@ -493,7 +493,7 @@ class AccountTestCase(
                     cash_cur.amount_second_currency, Decimal(50))
 
             # Test debit/credit cumulate for next year
-            with Transaction().set_context(fiscalyear=next_fiscalyear.id,
+            with tx.transaction.set_context(fiscalyear=next_fiscalyear.id,
                     cumulate=True):
                 revenue = Account(revenue.id)
                 self.assertEqual((revenue.debit, revenue.credit),
@@ -521,7 +521,7 @@ class AccountTestCase(
                 deferral_cash_cur.amount_second_currency, Decimal(50))
 
             # Test debit/credit
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 revenue = Account(revenue.id)
                 self.assertEqual((revenue.debit, revenue.credit),
                     (Decimal(100), Decimal(100)))
@@ -537,7 +537,7 @@ class AccountTestCase(
                     cash_cur.amount_second_currency, Decimal(50))
 
             # Test debit/credit for next year
-            with Transaction().set_context(fiscalyear=next_fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=next_fiscalyear.id):
                 revenue = Account(revenue.id)
                 self.assertEqual((revenue.debit, revenue.credit),
                     (Decimal(0), Decimal(0)))
@@ -553,7 +553,7 @@ class AccountTestCase(
                     cash_cur.amount_second_currency, Decimal(50))
 
             # Test debit/credit cumulate for next year
-            with Transaction().set_context(fiscalyear=next_fiscalyear.id,
+            with tx.transaction.set_context(fiscalyear=next_fiscalyear.id,
                     cumulate=True):
                 revenue = Account(revenue.id)
                 self.assertEqual((revenue.debit, revenue.credit),
@@ -572,7 +572,7 @@ class AccountTestCase(
     @with_transaction()
     def test_account_type_amount(self):
         "Test account type amount"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         FiscalYear = pool.get('account.fiscalyear')
         Journal = pool.get('account.journal')
@@ -619,7 +619,7 @@ class AccountTestCase(
                             ],
                         }])
 
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 revenue_type = Type(revenue.type)
                 receivable_type = Type(receivable.type)
 
@@ -628,7 +628,7 @@ class AccountTestCase(
             self.assertEqual(receivable_type.amount, Decimal(100))
 
             # Set a debit type on receivable
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 debit_receivable_type, = Type.copy([receivable_type])
             receivable.debit_type = debit_receivable_type
             receivable.credit_type = None
@@ -637,7 +637,7 @@ class AccountTestCase(
             self.assertEqual(debit_receivable_type.amount, Decimal(100))
 
             # Set a debit type on revenue
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 debit_revenue_type, = Type.copy([revenue_type])
             revenue.debit_type = debit_revenue_type
             revenue.credit_type = None
@@ -646,7 +646,7 @@ class AccountTestCase(
             self.assertEqual(debit_revenue_type.amount, Decimal(0))
 
             # Set a credit type on revenue
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 credit_revenue_type, = Type.copy([revenue_type])
             revenue.credit_type = credit_revenue_type
             revenue.debit_type = None
@@ -655,7 +655,7 @@ class AccountTestCase(
             self.assertEqual(credit_revenue_type.amount, Decimal(100))
 
             # Set a credit type on receivable
-            with Transaction().set_context(fiscalyear=fiscalyear.id):
+            with tx.transaction.set_context(fiscalyear=fiscalyear.id):
                 credit_receivable_type, = Type.copy([receivable_type])
             receivable.credit_type = credit_receivable_type
             receivable.debit_type = None
@@ -666,7 +666,7 @@ class AccountTestCase(
     @with_transaction()
     def test_move_post(self):
         "Test posting move"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         FiscalYear = pool.get('account.fiscalyear')
         Journal = pool.get('account.journal')
@@ -770,7 +770,7 @@ class AccountTestCase(
     @with_transaction()
     def test_find_best_reconciliation(self):
         "Test find best reconciliation"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         FiscalYear = pool.get('account.fiscalyear')
         Journal = pool.get('account.journal')
@@ -841,7 +841,7 @@ class AccountTestCase(
     @with_transaction()
     def test_find_best_reconciliation_currency(self):
         "Test find best reconciliation with different currencies"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         FiscalYear = pool.get('account.fiscalyear')
         Journal = pool.get('account.journal')
@@ -904,7 +904,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_compute(self):
         'Test tax compute/reverse_compute'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         today = datetime.date.today()
@@ -1090,7 +1090,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_compute_with_update_unit_price(self):
         'Test tax compute with unit_price modifying tax'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Date = pool.get('ir.date')
         Tax = pool.get('account.tax')
@@ -1308,7 +1308,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_line(self):
         "Test TaxableMixin with rounding on line"
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
         currency = create_currency('cur')
@@ -1337,7 +1337,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_line2(self):
         "Test TaxableMixin with rounding on line"
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
         currency = create_currency('cur')
@@ -1369,7 +1369,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_document(self):
         "Test TaxableMixin with rounding on document"
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
         currency = create_currency('cur')
@@ -1398,7 +1398,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_many_taxable_lines(self):
         "Test TaxableMixin with many taxable lines"
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         currency = create_currency('cur')
 
@@ -1429,7 +1429,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_tax_residual_rounding(self):
         "Test TaxableMixin for rounding with residual amount"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
@@ -1478,7 +1478,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_tax_residual_rounding_with_0(self):
         "Test TaxableMixin for rounding with residual amount and tax 0"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
@@ -1536,7 +1536,7 @@ class AccountTestCase(
     @with_transaction()
     def test_taxable_mixin_tax_residual_rounding_negative_residual(self):
         "Test TaxableMixin for rounding with negative residual amount"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
@@ -1590,7 +1590,7 @@ class AccountTestCase(
     def test_taxable_mixin_tax_residual_rounding_per_same_taxes(self):
         """Test TaxableMixin for rounding with residual amount only for same
         taxes"""
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Tax = pool.get('account.tax')
         Configuration = pool.get('account.configuration')
@@ -1633,7 +1633,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_compute_with_children_update_unit_price(self):
         "Test tax compute with children taxes modifying unit_price"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Date = pool.get('ir.date')
         Tax = pool.get('account.tax')
@@ -1688,7 +1688,7 @@ class AccountTestCase(
     @with_transaction()
     def test_receivable_payable(self):
         'Test party receivable payable'
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
         Party = pool.get('party.party')
         FiscalYear = pool.get('account.fiscalyear')
@@ -1799,7 +1799,7 @@ class AccountTestCase(
     @with_transaction()
     def test_sort_taxes(self):
         "Test sort_taxes"
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
 
         tax1 = Tax(sequence=None, id=-3)
@@ -1811,7 +1811,7 @@ class AccountTestCase(
     @with_transaction()
     def test_configuration_accounts_on_party(self):
         'Test configuration accounts are used as fallback on party'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Account = pool.get('account.account')
 
@@ -1841,7 +1841,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_rule(self):
         "Test tax rule"
-        pool = Pool()
+        pool = tx.pool
         TaxRule = pool.get('account.tax.rule')
         Tax = pool.get('account.tax')
 
@@ -1864,7 +1864,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_rule_start_date(self):
         "Test tax rule start date"
-        pool = Pool()
+        pool = tx.pool
         TaxRule = pool.get('account.tax.rule')
         Tax = pool.get('account.tax')
         Date = pool.get('ir.date')
@@ -1896,7 +1896,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_rule_end_date(self):
         "Test tax rule end date"
-        pool = Pool()
+        pool = tx.pool
         TaxRule = pool.get('account.tax.rule')
         Tax = pool.get('account.tax')
         Date = pool.get('ir.date')
@@ -1928,7 +1928,7 @@ class AccountTestCase(
     @with_transaction()
     def test_tax_rule_keep_origin(self):
         "Test tax rule keeps origin"
-        pool = Pool()
+        pool = tx.pool
         TaxRule = pool.get('account.tax.rule')
         Tax = pool.get('account.tax')
 
@@ -1953,7 +1953,7 @@ class AccountTestCase(
     @with_transaction()
     def test_update_chart(self):
         'Test all template models are updated when updating chart'
-        pool = Pool()
+        pool = tx.pool
         TypeTemplate = pool.get('account.account.type.template')
         AccountTemplate = pool.get('account.account.template')
         TaxTemplate = pool.get('account.tax.template')
@@ -2043,7 +2043,7 @@ class AccountTestCase(
 
                 check()
 
-        with Transaction().set_user(0):
+        with tx.transaction.set_user(0):
             root_type = TypeTemplate(ModelData.get_id(
                 'account', 'account_type_template_root_en'))
             root_type.name = "Updated " + root_type.name
@@ -2119,7 +2119,7 @@ class AccountTestCase(
     @with_transaction()
     def test_update_override(self):
         "Test all models are not updated when template override is True"
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         TypeTemplate = pool.get('account.account.type.template')
         AccountTemplate = pool.get('account.account.template')
@@ -2145,7 +2145,7 @@ class AccountTestCase(
             tax_code_count = TaxCode.search([], count=True)
             tax_code_line_count = TaxCodeLine.search([], count=True)
 
-        with Transaction().set_user(0):
+        with tx.transaction.set_user(0):
             root = AccountTemplate(ModelData.get_id(
                     'account', 'account_template_root_en'))
 
@@ -2212,7 +2212,7 @@ class AccountTestCase(
     @with_transaction()
     def test_update_inactive(self):
         "Test update chart of accounts with inactive account"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         UpdateChart = pool.get('account.update_chart', type='wizard')
 
@@ -2240,7 +2240,7 @@ class AccountTestCase(
     @with_transaction()
     def test_update_chart_new_parent(self):
         "Test update chart of accounts with new parent"
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         TypeTemplate = pool.get('account.account.type.template')
         Type = pool.get('account.account.type')
@@ -2252,7 +2252,7 @@ class AccountTestCase(
         with set_company(company):
             create_chart(company, True)
 
-        with Transaction().set_user(0):
+        with tx.transaction.set_user(0):
             root_type_template = TypeTemplate(ModelData.get_id(
                     'account', 'account_type_template_root_en'))
 

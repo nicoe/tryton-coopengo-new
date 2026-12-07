@@ -3,9 +3,9 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -16,7 +16,7 @@ class ProductPriceListParentTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_parent(self):
         "Test price list with parent"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -53,7 +53,7 @@ class ProductPriceListParentTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_line_formula_help(self):
         "Test help of line formula"
-        pool = Pool()
+        pool = tx.pool
         PriceListLine = pool.get('product.price_list.line')
 
         fields = PriceListLine.fields_get(['formula'])

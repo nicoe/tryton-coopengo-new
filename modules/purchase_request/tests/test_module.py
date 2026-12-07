@@ -3,9 +3,9 @@
 
 import datetime as dt
 
+from trytond import tx
 from trytond.modules.company.tests import create_company, set_company
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -16,7 +16,7 @@ class PurchaseRequestTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_find_best_product_supplier(self):
         "Test finding best product supplier"
-        pool = Pool()
+        pool = tx.pool
         ProductTemplate = pool.get('product.template')
         Product = pool.get('product.product')
         ProductSupplier = pool.get('purchase.product_supplier')

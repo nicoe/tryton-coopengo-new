@@ -1,9 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -14,7 +14,7 @@ class StockSplitTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_split(self):
         'Test split'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -89,7 +89,7 @@ class StockSplitTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_unsplit(self):
         "Test unsplit"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -134,7 +134,7 @@ class StockSplitTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_unsplit_different(self):
         "Test unsplit different"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')

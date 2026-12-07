@@ -3,8 +3,8 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import create_company, set_company
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -19,7 +19,7 @@ class StockEthanolTestCase(ModuleTestCase):
     @with_transaction()
     def test_convert_quantity(self):
         "Test convert quantity"
-        pool = Pool()
+        pool = tx.pool
         ExciseTax = pool.get('account.stock.eu.excise.tax')
         Product = pool.get('product.product')
         UoM = pool.get('product.uom')
@@ -39,7 +39,7 @@ class StockEthanolTestCase(ModuleTestCase):
     @with_transaction()
     def test_convert_quantity_volume(self):
         "Test convert quantity volume"
-        pool = Pool()
+        pool = tx.pool
         ExciseTax = pool.get('account.stock.eu.excise.tax')
         Product = pool.get('product.product')
         UoM = pool.get('product.uom')
@@ -62,7 +62,7 @@ class StockEthanolTestCase(ModuleTestCase):
     @with_transaction()
     def test_price_list_context_formula(self):
         "Test price list context formula"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         UoM = pool.get('product.uom')

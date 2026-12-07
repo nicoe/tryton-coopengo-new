@@ -8,11 +8,11 @@ try:
 except ImportError:
     schwifty = None
 
+from trytond import tx
 from trytond.model.exceptions import SQLConstraintError
 from trytond.modules.bank.exceptions import InvalidBIC
 from trytond.modules.currency.tests import create_currency
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -23,7 +23,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_bic_validation(self):
         "Test BIC validation"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Bank = pool.get('bank')
 
@@ -45,7 +45,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_iban_format(self):
         'Test IBAN format'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Bank = pool.get('bank')
         Account = pool.get('bank.account')
@@ -93,7 +93,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_account_rec_name_without_number(self):
         "Test account record name without number"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
 
         account = Account()
@@ -104,7 +104,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_account_rec_name_with_number(self):
         "Test account record name with number"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 
@@ -117,7 +117,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_account_rec_name_with_bank(self):
         "Test account record name with bank"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Bank = pool.get('bank')
         Number = pool.get('bank.account.number')
@@ -137,7 +137,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_account_rec_name_with_currency(self):
         "Test account record name with currency"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 
@@ -152,7 +152,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_number_single_iban(self):
         "Test number has single IBAN"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 
@@ -167,7 +167,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_number_iban_unique(self):
         "Test number has single IBAN"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 
@@ -186,7 +186,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_guess_new_bank(self):
         "Test guess new bank"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 
@@ -202,7 +202,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_guess_existing_bank(self):
         "Test guess existing bank"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Bank = pool.get('bank')
         Number = pool.get('bank.account.number')
@@ -219,7 +219,7 @@ class BankTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_guess_bank_without_iban(self):
         "Test guess bank without IBAN"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('bank.account')
         Number = pool.get('bank.account.number')
 

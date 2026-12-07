@@ -5,13 +5,12 @@ from contextlib import contextmanager
 from decimal import Decimal
 from unittest.mock import ANY, patch
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.modules.web_shop_vue_storefront.exceptions import LoginException
-from trytond.pool import Pool
 from trytond.protocols.wrappers import exceptions
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 CUSTOMER = {
     'email': 'customer@example.com',
@@ -52,7 +51,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @contextmanager
     def create_web_shop(self):
-        pool = Pool()
+        pool = tx.pool
         WebShop = pool.get('web.shop')
         Location = pool.get('stock.location')
         Party = pool.get('party.party')
@@ -68,11 +67,11 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
         web_shop.type = 'vsf'
         web_shop.guest_party = guest_party
         web_shop.save()
-        with Transaction().set_context(**web_shop.get_context()):
+        with tx.transaction.set_context(**web_shop.get_context()):
             yield web_shop
 
     def create_product(self, web_shop, quantity=0, code="CODE"):
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Category = pool.get('product.category')
@@ -111,7 +110,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
         return product
 
     def create_coupon(self, code='CODE'):
-        pool = Pool()
+        pool = tx.pool
         Promotion = pool.get('sale.promotion')
         Coupon = pool.get('sale.promotion.coupon')
 
@@ -124,7 +123,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
     def create_carrier(
             self, name='Carrier', product_name="Delivery",
             price=Decimal('10')):
-        pool = Pool()
+        pool = tx.pool
         Carrier = pool.get('carrier')
         Party = pool.get('party.party')
         Template = pool.get('product.template')
@@ -154,7 +153,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_user_create(self):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
         with self.create_web_shop() as web_shop:
             result = web_shop.POST_vsf_user_create({
@@ -202,7 +201,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_user_reset_password(self):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
         with self.create_web_shop() as web_shop:
             web_shop.POST_vsf_user_create({
@@ -271,7 +270,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_user_order_history(self):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
         with self.create_web_shop() as web_shop:
@@ -329,7 +328,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_user_me(self):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
         with self.create_web_shop() as web_shop:
@@ -368,7 +367,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_user_me_change_address(self):
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
@@ -514,7 +513,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_update_without_token(self):
-        pool = Pool()
+        pool = tx.pool
         SaleLine = pool.get('sale.line')
         with self.create_web_shop() as web_shop:
             self.create_product(web_shop)
@@ -544,7 +543,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_update_with_token(self):
-        pool = Pool()
+        pool = tx.pool
         SaleLine = pool.get('sale.line')
         with self.create_web_shop() as web_shop:
             self.create_product(web_shop)
@@ -582,7 +581,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_update2(self):
-        pool = Pool()
+        pool = tx.pool
         SaleLine = pool.get('sale.line')
         with self.create_web_shop() as web_shop:
             self.create_product(web_shop)
@@ -619,7 +618,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_delete(self):
-        pool = Pool()
+        pool = tx.pool
         SaleLine = pool.get('sale.line')
         with self.create_web_shop() as web_shop:
             self.create_product(web_shop)
@@ -739,7 +738,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_shipping_methods(self):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
         with self.create_web_shop() as web_shop:
@@ -766,7 +765,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_cart_shipping_information(self):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
         with self.create_web_shop() as web_shop:
@@ -814,7 +813,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_order_create(self):
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         Country = pool.get('country.country')
         Country(name="US", code="US").save()
@@ -861,7 +860,7 @@ class WebVueStorefrontTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction(user=0)
     def test_order_create_from_guest(self):
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         Country = pool.get('country.country')
         Country(name="US", code="US").save()

@@ -3,7 +3,7 @@
 
 import datetime as dt
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -12,7 +12,7 @@ class CountryTestCase(ModuleTestCase):
     module = 'country'
 
     def create_membership(self, from_date=None, to_date=None):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Organization = pool.get('country.organization')
         OrganizationMember = pool.get('country.organization.member')
@@ -81,7 +81,7 @@ class CountryTestCase(ModuleTestCase):
     @with_transaction()
     def test_subdivision_code_search(self):
         "Test search on subdivision code"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
 

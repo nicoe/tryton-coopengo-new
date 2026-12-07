@@ -3,11 +3,11 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.exceptions import UserError
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -37,7 +37,7 @@ class AccountProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_account_used(self):
         'Test account used'
-        pool = Pool()
+        pool = tx.pool
         ProductTemplate = pool.get('product.template')
         ProductCategory = pool.get('product.category')
         Uom = pool.get('product.uom')

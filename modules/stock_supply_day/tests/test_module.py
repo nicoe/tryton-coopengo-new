@@ -3,10 +3,10 @@
 
 import datetime
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -94,7 +94,7 @@ class StockSupplyDayTestCase(CompanyTestMixin, ModuleTestCase):
         :param weekday: supply day of the week (0 - 6)
         :return: the id of the Product Supplier Day
         '''
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         UomCategory = pool.get('product.uom.category')
         Template = pool.get('product.template')

@@ -4,10 +4,10 @@
 from unittest.mock import patch
 
 import trytond.config as config
+from trytond import tx
 from trytond.modules.party.tests import (
     PartyCheckEraseMixin, PartyCheckReplaceMixin)
 from trytond.modules.web_user import user as user_module
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 VALIDATION_URL = 'http://www.example.com/validation'
@@ -44,7 +44,7 @@ class WebUserTestCase(
         self.addCleanup(config.set, 'password', 'entropy', entropy)
 
     def create_user(self, email, password):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email=email)
@@ -55,7 +55,7 @@ class WebUserTestCase(
         self.assertNotEqual(user.password_hash, password)
 
     def check_user(self, email, password):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user, = User.search([('email', '=', email)])
@@ -77,7 +77,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_session(self):
         'Test session'
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='user@example.com')
@@ -95,7 +95,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_validate_email(self):
         'Test email validation'
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='user@example.com')
@@ -129,7 +129,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_reset_password(self):
         'Test reset password'
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='user@example.com', email_valid=True)
@@ -168,7 +168,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_create_format_email(self):
         "Test create format email"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='FOO@Example.com')
@@ -179,7 +179,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_write_format_email(self):
         "Test write format email"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='foo@example.com')
@@ -191,7 +191,7 @@ class WebUserTestCase(
     @with_transaction()
     def test_authenticate_case_insensitive(self):
         "Test authenticate case insensitive"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('web.user')
 
         user = User(email='foo@example.com', password='secret')

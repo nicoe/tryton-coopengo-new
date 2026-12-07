@@ -4,13 +4,12 @@
 import datetime as dt
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin, create_company, set_company)
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class PurchaseTestCase(
@@ -22,7 +21,7 @@ class PurchaseTestCase(
     @with_transaction()
     def test_purchase_price(self):
         'Test purchase price'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -102,13 +101,13 @@ class PurchaseTestCase(
             prices = Product.get_purchase_price([product], quantity=1500)
             self.assertEqual(prices, {product.id: Decimal(2)})
 
-            with Transaction().set_context(uom=kg.id):
+            with tx.transaction.set_context(uom=kg.id):
                 prices = Product.get_purchase_price([product], quantity=0.5)
                 self.assertEqual(prices, {product.id: Decimal(2000)})
                 prices = Product.get_purchase_price([product], quantity=1.5)
                 self.assertEqual(prices, {product.id: Decimal(2000)})
 
-            with Transaction().set_context(supplier=supplier.id):
+            with tx.transaction.set_context(supplier=supplier.id):
                 prices = Product.get_purchase_price([product], quantity=100)
                 self.assertEqual(prices, {product.id: Decimal(2)})
                 prices = Product.get_purchase_price([product], quantity=1500)
@@ -116,7 +115,7 @@ class PurchaseTestCase(
                 prices = Product.get_purchase_price([product], quantity=3000)
                 self.assertEqual(prices, {product.id: Decimal('2.5')})
 
-            with Transaction().set_context(uom=kg.id, supplier=supplier.id):
+            with tx.transaction.set_context(uom=kg.id, supplier=supplier.id):
                 prices = Product.get_purchase_price([product], quantity=0.5)
                 self.assertEqual(prices, {product.id: Decimal(2000)})
                 prices = Product.get_purchase_price([product], quantity=1.5)

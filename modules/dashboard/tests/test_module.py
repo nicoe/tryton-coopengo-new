@@ -1,7 +1,7 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -12,7 +12,7 @@ class DashboardTestCase(ModuleTestCase):
     @with_transaction()
     def test_view_read(self):
         'Test dashboard view read'
-        pool = Pool()
+        pool = tx.pool
         View = pool.get('ir.ui.view')
         dashboard_id = View.dashboard_id()
         result, = View.read([dashboard_id], ['arch'])

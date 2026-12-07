@@ -3,15 +3,15 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin, create_company, set_company)
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
 def create_product(name, list_price, categories=None):
-    pool = Pool()
+    pool = tx.pool
     Template = pool.get('product.template')
     Product = pool.get('product.product')
     Uom = pool.get('product.uom')
@@ -33,7 +33,7 @@ def create_product(name, list_price, categories=None):
 
 
 def create_plan(lines):
-    pool = Pool()
+    pool = tx.pool
     Plan = pool.get('commission.plan')
 
     commission_product = create_product("Commission", Decimal(10), [])
@@ -55,7 +55,7 @@ class CommissionTestCase(
     @with_transaction()
     def test_plan_category(self):
         "Test plan with category"
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('product.category')
 
         category = Category(name="Category")
@@ -90,7 +90,7 @@ class CommissionTestCase(
     @with_transaction()
     def test_plan_no_product(self):
         "Test plan with no product"
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('product.category')
         PlanLine = pool.get('commission.plan.line')
 

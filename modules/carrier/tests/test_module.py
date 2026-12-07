@@ -3,14 +3,14 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import create_company, set_company
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
 def create_carrier(list_price=None, cost_price=None):
-    pool = Pool()
+    pool = tx.pool
     Carrier = pool.get('carrier')
     Party = pool.get('party.party')
     Product = pool.get('product.product')
@@ -49,7 +49,7 @@ class CarrierTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_carrier_search_rec_name(self):
         "Test search carrier by record name"
-        pool = Pool()
+        pool = tx.pool
         Carrier = pool.get('carrier')
         carrier = create_carrier()
 
@@ -113,7 +113,7 @@ class CarrierTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_carrier_selection(self):
         "Test carrier selection"
-        pool = Pool()
+        pool = tx.pool
         Selection = pool.get('carrier.selection')
         Country = pool.get('country.country')
 
@@ -140,7 +140,7 @@ class CarrierTestCase(PartyCheckReplaceMixin, ModuleTestCase):
     @with_transaction()
     def test_carrier_selection_wihout_selection(self):
         "Test carrier selection without selection"
-        pool = Pool()
+        pool = tx.pool
         Selection = pool.get('carrier.selection')
 
         carrier1 = create_carrier()

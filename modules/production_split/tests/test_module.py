@@ -3,7 +3,7 @@
 
 from unittest.mock import patch
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -14,7 +14,7 @@ class ProductionSplitTestCase(ModuleTestCase):
     @with_transaction()
     def test_split(self):
         'Test split'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Production = pool.get('production')
 

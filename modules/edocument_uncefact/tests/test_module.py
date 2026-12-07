@@ -8,13 +8,13 @@ from unittest.mock import MagicMock, Mock
 
 from lxml import etree
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import (
     ModuleTestCase, activate_module, with_transaction)
 
 
 def get_invoice():
-    pool = Pool()
+    pool = tx.pool
     Address = pool.get('party.address')
     Company = pool.get('company.company')
     Country = pool.get('country.country')
@@ -120,7 +120,7 @@ class EDocumentUNCEFACTTestCase(ModuleTestCase):
     @with_transaction()
     def test_16B_CII_CrossIndustryInvoice(self):
         "Test 16B-CII CrossIndustryInvoice"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('edocument.uncefact.invoice')
         invoice = get_invoice()
         template = Template(invoice)

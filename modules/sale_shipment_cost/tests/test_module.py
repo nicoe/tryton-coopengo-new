@@ -3,7 +3,7 @@
 
 from unittest.mock import MagicMock
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -15,7 +15,7 @@ class SaleShipmentCostTestCase(ModuleTestCase):
     @with_transaction()
     def test_shipment_grouping(self):
         "Test fields to group shipment"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         ShipmentOut = pool.get('stock.shipment.out')
 

@@ -3,8 +3,8 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.currency.tests import create_currency
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -17,7 +17,7 @@ class CarrierPercentageTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_percentage(self):
         'Test compute_percentage'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')

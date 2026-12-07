@@ -4,7 +4,7 @@
 import random
 import sys
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -14,7 +14,7 @@ class WebShortenerTestCase(ModuleTestCase):
 
     @with_transaction()
     def test_shorten(self):
-        pool = Pool()
+        pool = tx.pool
         ShortenedURL = pool.get('web.shortened_url')
         expand = ShortenedURL._expand
         shorten = ShortenedURL._shorten

@@ -10,14 +10,13 @@ try:
 except ImportError:
     phonenumbers = None
 
+from trytond import tx
 from trytond.exceptions import UserError
 from trytond.model.exceptions import AccessError
 from trytond.modules.party.party import (
     IDENTIFIER_TYPES, IDENTIFIER_VAT, replace_vat)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 from trytond.tools import is_instance_method
-from trytond.transaction import Transaction
 
 
 class PartyCheckEraseMixin:
@@ -25,7 +24,7 @@ class PartyCheckEraseMixin:
     @with_transaction()
     def test_check_erase_party(self):
         "Test check erase of party"
-        pool = Pool()
+        pool = tx.pool
         Erase = pool.get('party.erase', type='wizard')
         Session = pool.get('ir.session.wizard')
         party = self.setup_check_erase_party()
@@ -36,7 +35,7 @@ class PartyCheckEraseMixin:
         Erase(session.id).check_erase(party)
 
     def setup_check_erase_party(self):
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         party = Party(active=False)
@@ -49,7 +48,7 @@ class PartyCheckReplaceMixin:
     @with_transaction()
     def test_check_replace_party(self):
         "Test fields to replace"
-        pool = Pool()
+        pool = tx.pool
         Replace = pool.get('party.replace', type='wizard')
 
         for model_name, field_name in Replace.fields_to_replace():
@@ -78,7 +77,7 @@ class PartyTestCase(
     @with_transaction()
     def test_category(self):
         'Create category'
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('party.category')
         category1, = Category.create([{
                     'name': 'Category 1',
@@ -88,7 +87,7 @@ class PartyTestCase(
     @with_transaction()
     def test_category_recursion(self):
         'Test category recursion'
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('party.category')
         category1, = Category.create([{
                     'name': 'Category 1',
@@ -106,7 +105,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party(self):
         'Create party'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         party1, = Party.create([{
                     'name': 'Party 1',
@@ -116,7 +115,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_code(self):
         'Test party code constraint'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         party1, = Party.create([{
                     'name': 'Party 1',
@@ -137,7 +136,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_autocomplete_eu_vat(self):
         "Test party autocomplete eu_vat"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         self.assertEqual(
@@ -155,7 +154,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_autocomplete_eu_vat_without_country(self):
         "Test party autocomplete eu_vat without country"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         self.assertIn({
@@ -173,7 +172,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_autocomplete_be_vat(self):
         "Test party autocomplete be_vat"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Configuration = pool.get('party.configuration')
 
@@ -196,7 +195,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_default_get_eu_vat(self):
         "Test party default_get eu_vat"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Country = pool.get('country.country')
 
@@ -210,7 +209,7 @@ class PartyTestCase(
                 'name': "Tryton Foundation",
                 'address': "Street",
                 }
-            with Transaction().set_context(default_identifiers=[{
+            with tx.transaction.set_context(default_identifiers=[{
                             'type': 'eu_vat',
                             'code': 'BE0500923836',
                             }]):
@@ -233,7 +232,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_strip(self):
         "Test address strip"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         for value, result in [
                 ('', ''),
@@ -258,7 +257,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address(self):
         'Create address'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         party1, = Party.create([{
@@ -274,7 +273,7 @@ class PartyTestCase(
         self.assertMultiLineEqual(address.full_address,
             "St sample, 15\n"
             "City")
-        with Transaction().set_context(address_with_party=True):
+        with tx.transaction.set_context(address_with_party=True):
             address = Address(address.id)
             self.assertMultiLineEqual(address.full_address,
                 "Party 1\n"
@@ -284,7 +283,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_structured(self):
         "Test address structured"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         Country = pool.get('country.country')
 
@@ -313,7 +312,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_numbers(self):
         "Test address numbers"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
 
@@ -334,7 +333,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_autocomplete_postal_code(self):
         "Test autocomplete of postal code"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
         PostalCode = pool.get('country.postal_code')
@@ -361,7 +360,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_autocomplete_postal_code_empty(self):
         "Test autocomplete with empty postal code"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         PostalCode = pool.get('country.postal_code')
         Address = pool.get('party.address')
@@ -382,7 +381,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_autocomplete_city(self):
         "Test autocomplete of city"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
         PostalCode = pool.get('country.postal_code')
@@ -409,7 +408,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_autocomplete_city_empty(self):
         "Test autocomplete with empty city"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         PostalCode = pool.get('country.postal_code')
         Address = pool.get('party.address')
@@ -430,7 +429,7 @@ class PartyTestCase(
     @with_transaction()
     def test_full_address_country_subdivision(self):
         'Test full address with country and subdivision'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
@@ -455,7 +454,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_get_no_type(self):
         "Test address_get with no type"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         party, = Party.create([{}])
@@ -474,7 +473,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_get_no_address(self):
         "Test address_get with no address"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         party, = Party.create([{}])
 
@@ -485,7 +484,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_get_inactive(self):
         "Test address_get with inactive"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         party, = Party.create([{}])
@@ -506,7 +505,7 @@ class PartyTestCase(
     @with_transaction()
     def test_address_get_type(self):
         "Test address_get with type"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         party, = Party.create([{}])
@@ -541,7 +540,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_without_name(self):
         'Create party without name'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         party2, = Party.create([{}])
         self.assertTrue(party2.id)
@@ -552,10 +551,10 @@ class PartyTestCase(
     @with_transaction()
     def test_phone_number_format(self):
         'Test phone number format'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         def create(mtype, mvalue):
             party1, = Party.create([{
@@ -601,7 +600,7 @@ class PartyTestCase(
     @with_transaction()
     def test_set_contact_mechanism(self):
         "Test set_contact_mechanism"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         party = Party(email='test@example.com')
@@ -612,7 +611,7 @@ class PartyTestCase(
     @with_transaction()
     def test_set_contact_mechanism_with_value(self):
         "Test set_contact_mechanism"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         party = Party(email='foo@example.com')
@@ -625,7 +624,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_no_usage(self):
         "Test contact_mechanism_get with no usage"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -648,7 +647,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_many_types(self):
         "Test contact_mechanism_get with many types"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -671,7 +670,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_no_contact_mechanism(self):
         "Test contact_mechanism_get with no contact mechanism"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         party, = Party.create([{}])
 
@@ -682,7 +681,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_no_type(self):
         "Test contact_mechanism_get with no type"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -699,7 +698,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_any_type(self):
         "Test contact_mechanism_get with any type"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -716,7 +715,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_inactive(self):
         "Test contact_mechanism_get with inactive"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -741,7 +740,7 @@ class PartyTestCase(
     @with_transaction()
     def test_contact_mechanism_get_usage(self):
         "Test contact_mechanism_get with usage"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         ContactMechanism = pool.get('party.contact_mechanism')
         party, = Party.create([{}])
@@ -766,7 +765,7 @@ class PartyTestCase(
     @with_transaction()
     def test_tax_identifier_types(self):
         "Ensure tax identifier types are in identifier types"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         identifiers = dict(IDENTIFIER_TYPES).keys()
         tax_identifiers = set(Party.tax_identifier_types())
@@ -782,7 +781,7 @@ class PartyTestCase(
     @with_transaction()
     def test_party_distance(self):
         "Test party distance"
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
 
         A, B, = Party.create([{
@@ -794,7 +793,7 @@ class PartyTestCase(
         parties = Party.search([])
         self.assertEqual([p.distance for p in parties], [None] * 2)
 
-        with Transaction().set_context(related_party=A.id):
+        with tx.transaction.set_context(related_party=A.id):
             parties = Party.search([])
             self.assertEqual(
                 [(p.name, p.distance) for p in parties],

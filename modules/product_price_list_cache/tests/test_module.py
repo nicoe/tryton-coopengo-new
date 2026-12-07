@@ -4,8 +4,8 @@
 from decimal import Decimal
 from unittest.mock import patch
 
+from trytond import tx
 from trytond.modules.company.tests import create_company, set_company
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -16,7 +16,7 @@ class ProductPriceListCacheTestCase(ModuleTestCase):
     @with_transaction()
     def test_price_list_cache(self):
         "Test caching price list"
-        pool = Pool()
+        pool = tx.pool
         Cache = pool.get('product.price_list.cache')
         PriceList = pool.get('product.price_list')
         Product = pool.get('product.product')

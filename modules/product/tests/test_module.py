@@ -5,13 +5,12 @@ import io
 import unittest
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin
 from trytond.modules.product import round_price
 from trytond.modules.product.exceptions import UOMAccessError
 from trytond.modules.product.product import barcode
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class ProductTestCase(CompanyTestMixin, ModuleTestCase):
@@ -21,10 +20,10 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_non_zero_rate_factor(self):
         'Test uom non_zero_rate_factor constraint'
-        pool = Pool()
+        pool = tx.pool
         UomCategory = pool.get('product.uom.category')
         Uom = pool.get('product.uom')
-        transaction = Transaction()
+        transaction = tx.transaction
         category, = UomCategory.create([{'name': 'Test'}])
 
         self.assertRaises(Exception, Uom.create, [{
@@ -68,10 +67,10 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_check_factor_and_rate(self):
         'Test uom check_factor_and_rate constraint'
-        pool = Pool()
+        pool = tx.pool
         UomCategory = pool.get('product.uom.category')
         Uom = pool.get('product.uom')
-        transaction = Transaction()
+        transaction = tx.transaction
         category, = UomCategory.create([{'name': 'Test'}])
 
         self.assertRaises(Exception, Uom.create, [{
@@ -108,7 +107,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_select_accurate_field(self):
         'Test uom select_accurate_field function'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         tests = [
             ('Meter', 'factor'),
@@ -125,7 +124,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_compute_qty(self):
         'Test uom compute_qty function'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         tests = [
             ('Kilogram', 100, 'Gram', 100000, 100000),
@@ -174,7 +173,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_compute_qty_category(self):
         "Test uom compute_qty with different category"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
 
         g, = Uom.search([
@@ -197,7 +196,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_compute_price(self):
         'Test uom compute_price function'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         tests = [
             ('Kilogram', Decimal('100'), 'Gram', Decimal('0.1')),
@@ -242,7 +241,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_compute_price_category(self):
         "Test uom compute_price with different category"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
 
         g, = Uom.search([
@@ -266,7 +265,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_modify_factor_rate(self):
         "Test can not modify factor or rate of uom"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         g, = Uom.search([('name', '=', "Gram")])
 
@@ -279,7 +278,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_modify_category(self):
         "Test can not modify category of uom"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Category = pool.get('product.uom.category')
         g, = Uom.search([('name', '=', "Gram")])
@@ -293,7 +292,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_increase_digits(self):
         "Test can increase digits of uom"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         g, = Uom.search([('name', '=', "Gram")])
 
@@ -304,7 +303,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_decrease_digits(self):
         "Test can not decrease digits of uom"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         g, = Uom.search([('name', '=', "Gram")])
 
@@ -317,7 +316,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_search_domain(self):
         'Test product.product search_domain function'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -355,7 +354,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_search_domain_conversion(self):
         'Test the search domain conversion'
-        pool = Pool()
+        pool = tx.pool
         Category = pool.get('product.category')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -413,7 +412,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_uom_rounding(self):
         'Test uom rounding functions'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         tests = [
             (2.53, .1, 2.5, 2.6, 2.5),
@@ -436,7 +435,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_order(self):
         'Test product field order'
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -506,7 +505,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_identifier_get_single_type(self):
         "Test identifier get with a single type"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('product.identifier')
         Product = pool.get('product.product')
         Template = pool.get('product.template')
@@ -529,7 +528,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_identifier_get_many_types(self):
         "Test identifier get with many types"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('product.identifier')
         Product = pool.get('product.product')
         Template = pool.get('product.template')
@@ -553,7 +552,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_identifier_get_any(self):
         "Test identifier get for any type"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('product.identifier')
         Product = pool.get('product.product')
         Template = pool.get('product.template')
@@ -573,7 +572,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_identifier_get_unknown_type(self):
         "Test identifier get with a unknown type"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('product.identifier')
         Product = pool.get('product.product')
         Template = pool.get('product.template')
@@ -594,7 +593,7 @@ class ProductTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_product_identifier_barcode(self):
         "Test identifier barcode"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('product.identifier')
         Product = pool.get('product.product')
         Template = pool.get('product.template')

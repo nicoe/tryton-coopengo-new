@@ -2,8 +2,8 @@
 # this repository contains the full copyright notices and license terms.
 import datetime
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -14,7 +14,7 @@ class ProductionTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_on_change_planned_start_date(self):
         "Test on_change_planned_start_date"
-        pool = Pool()
+        pool = tx.pool
         Production = pool.get('production')
         Product = pool.get('product.product')
         LeadTime = pool.get('production.lead_time')

@@ -3,10 +3,10 @@
 
 import datetime
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 DATES = [
@@ -36,7 +36,7 @@ class StockSupplyTestCase(CompanyTestMixin, ModuleTestCase):
         'Test compute_supply_date'
         @with_transaction()
         def run(purchase_date, lead_time, supply_date):
-            pool = Pool()
+            pool = tx.pool
             ProductSupplier = pool.get('purchase.product_supplier')
             product_supplier = self.create_product_supplier(lead_time)
             date = ProductSupplier.compute_supply_date(
@@ -49,7 +49,7 @@ class StockSupplyTestCase(CompanyTestMixin, ModuleTestCase):
         'Test compute_purchase_date'
         @with_transaction()
         def run(purchase_date, lead_time, supply_date):
-            pool = Pool()
+            pool = tx.pool
             ProductSupplier = pool.get('purchase.product_supplier')
             product_supplier = self.create_product_supplier(lead_time)
             date = ProductSupplier.compute_purchase_date(
@@ -65,7 +65,7 @@ class StockSupplyTestCase(CompanyTestMixin, ModuleTestCase):
         :param lead_time: timedelta needed to supply
         :return: the id of the Product Supplier
         '''
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         UomCategory = pool.get('product.uom.category')
         Template = pool.get('product.template')
@@ -119,7 +119,7 @@ class StockSupplyTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction()
     def test_order_point_location_searcher(self):
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')

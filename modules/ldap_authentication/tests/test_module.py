@@ -8,8 +8,8 @@ from unittest.mock import ANY, MagicMock, Mock, patch
 import ldap3
 
 import trytond.config as config
+from trytond import tx
 from trytond.modules.ldap_authentication.res import ldap_server, parse_ldap_url
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 section = 'ldap_authentication'
@@ -29,7 +29,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
 
     def _get_login(
             self, uri='ldap://localhost/dc=tryton,dc=org', start_tls=False):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         config.set(section, 'uri', uri)
 
@@ -60,7 +60,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     @with_transaction()
     def test_user_get_login_existing_user(self):
         "Test User.get_login with existing user"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         user, = User.search([('login', '=', 'admin')])
 
@@ -80,7 +80,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     @with_transaction()
     def test_user_get_login_create_user(self):
         "Test User.get_login with user to create"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         config.set(section, 'create_user', 'True')
         get_login = self._get_login()
@@ -94,7 +94,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     @with_transaction()
     def test_user_get_login_create_user_case(self):
         "Test User.get_login with user to create with different case"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         config.set(section, 'create_user', 'True')
         get_login = self._get_login()
@@ -108,7 +108,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     @with_transaction()
     def test_user_get_login_with_tls(self):
         "Test User.get_login with TLS"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         user, = User.search([('login', '=', 'admin')])
 
@@ -120,7 +120,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     @with_transaction()
     def test_user_get_login_with_ssl(self):
         "Test User.get_login with SSL"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         user, = User.search([('login', '=', 'admin')])
 
@@ -183,7 +183,7 @@ class LDAPAuthenticationTestCase(ModuleTestCase):
     def _ldap_search_user(
             self, uri='ldap://localhost/dc=tryton,dc=org',
             auto_bind=ldap3.AUTO_BIND_DEFAULT):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         config.set(section, 'uri', uri)
 

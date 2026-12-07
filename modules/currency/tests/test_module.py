@@ -4,17 +4,16 @@
 import datetime
 from decimal import ROUND_HALF_DOWN, Decimal
 
+from trytond import tx
 from trytond import backend
 from trytond.modules.currency.ecb import (
     RatesNotAvailableError, UnsupportedCurrencyError, get_rates)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import (
     ModuleTestCase, TestCase, with_transaction)
-from trytond.transaction import Transaction
 
 
 def create_currency(name):
-    pool = Pool()
+    pool = tx.pool
     Currency = pool.get('currency.currency')
     return Currency.create([{
                 'name': name,
@@ -24,7 +23,7 @@ def create_currency(name):
 
 
 def add_currency_rate(currency, rate, date=datetime.date.min):
-    pool = Pool()
+    pool = tx.pool
     Rate = pool.get('currency.currency.rate')
     return Rate.create([{
                 'currency': currency.id,
@@ -66,7 +65,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_rate_unicity(self):
         'Rate unicity'
-        pool = Pool()
+        pool = tx.pool
         Rate = pool.get('currency.currency.rate')
         Date = pool.get('ir.date')
         today = Date.today()
@@ -163,7 +162,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_simple(self):
         'Simple conversion'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu2 = create_currency('cu2')
@@ -179,7 +178,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_nonfinite(self):
         'Conversion with rounding on non-finite decimal representation'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu2 = create_currency('cu2')
@@ -195,7 +194,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_nonfinite_worounding(self):
         'Same without rounding'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu2 = create_currency('cu2')
@@ -211,7 +210,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_same(self):
         'Conversion to the same currency'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         add_currency_rate(cu1, Decimal("1.3"))
@@ -224,7 +223,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_zeroamount(self):
         'Conversion with zero amount'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu2 = create_currency('cu2')
@@ -239,7 +238,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_zerorate(self):
         'Conversion with zero rate'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu2 = create_currency('cu2')
@@ -255,7 +254,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_missingrate(self):
         'Conversion with missing rate'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu1 = create_currency('cu1')
         cu3 = create_currency('cu3')
@@ -270,7 +269,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_compute_bothmissingrate(self):
         'Conversion with both missing rate'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         cu3 = create_currency('cu3')
         cu4 = create_currency('cu4')
@@ -282,7 +281,7 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_delete_cascade(self):
         'Test deletion of currency deletes rates'
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         Rate = pool.get('currency.currency.rate')
         currencies = [create_currency('cu%s' % i) for i in range(3)]
@@ -297,10 +296,10 @@ class CurrencyTestCase(ModuleTestCase):
     @with_transaction()
     def test_currency_rate_sql(self):
         "Test currency rate SQL"
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         Rate = pool.get('currency.currency.rate')
-        transaction = Transaction()
+        transaction = tx.transaction
         cursor = transaction.connection.cursor()
         date = datetime.date
 

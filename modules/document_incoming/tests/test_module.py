@@ -4,13 +4,12 @@
 import uuid
 from unittest.mock import patch
 
+from trytond import tx
 from trytond.modules.company.tests import CompanyTestMixin
 from trytond.modules.document_incoming.document import iter_pages
-from trytond.pool import Pool
 from trytond.protocols.wrappers import HTTPStatus
 from trytond.tests.test_tryton import (
     ModuleTestCase, RouteTestCase, with_transaction)
-from trytond.transaction import Transaction
 
 
 class DocumentIncomingTestCase(CompanyTestMixin, ModuleTestCase):
@@ -51,7 +50,7 @@ class DocumentIncomingTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_document_from_inbound_email(self):
         "Test document from inbound email"
-        pool = Pool()
+        pool = tx.pool
         Document = pool.get('document.incoming')
         Email = pool.get('inbound.email')
         Rule = pool.get('inbound.email.rule')
@@ -87,7 +86,7 @@ class DocumentIncomingTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_document_from_inbound_email_without_content(self):
         "Test document from inbound email without content"
-        pool = Pool()
+        pool = tx.pool
         Document = pool.get('document.incoming')
         Email = pool.get('inbound.email')
         Rule = pool.get('inbound.email.rule')
@@ -122,7 +121,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
 
     @classmethod
     def setUpDatabase(cls):
-        pool = Pool()
+        pool = tx.pool
         Application = pool.get('res.user.application')
         Application(
             key=cls.key, user=1, application='document_incoming',
@@ -145,7 +144,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def check():
-            pool = Pool()
+            pool = tx.pool
             Document = pool.get('document.incoming')
             document, = Document.search([])
 
@@ -155,7 +154,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
                 self.assertEqual(document.data, b'data')
             finally:
                 Document.delete([document])
-            Transaction().commit()
+            tx.transaction.commit()
         check()
 
     def test_document_incoming_route_json(self):
@@ -177,7 +176,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def check():
-            pool = Pool()
+            pool = tx.pool
             Document = pool.get('document.incoming')
             document, = Document.search([])
 
@@ -187,7 +186,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
                 self.assertEqual(document.data, b'data')
             finally:
                 Document.delete([document])
-            Transaction().commit()
+            tx.transaction.commit()
         check()
 
     def test_document_incoming_route_unknown_arguments(self):
@@ -205,7 +204,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def check():
-            pool = Pool()
+            pool = tx.pool
             Document = pool.get('document.incoming')
             document, = Document.search([])
 
@@ -213,7 +212,7 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
                 self.assertEqual(document.data, b'data')
             finally:
                 Document.delete([document])
-            Transaction().commit()
+            tx.transaction.commit()
         check()
 
     def test_document_incoming_route_process(self):
@@ -234,11 +233,11 @@ class DocumentIncomingRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def clean():
-            pool = Pool()
+            pool = tx.pool
             Document = pool.get('document.incoming')
             document, = Document.search([])
             Document.delete([document])
-            Transaction().commit()
+            tx.transaction.commit()
         clean()
 
 

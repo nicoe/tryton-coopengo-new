@@ -8,12 +8,12 @@ from unittest.mock import MagicMock, Mock, patch
 
 from lxml import etree
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
 def get_invoice():
-    pool = Pool()
+    pool = tx.pool
     Address = pool.get('party.address')
     Company = pool.get('company.company')
     Country = pool.get('country.country')
@@ -157,7 +157,7 @@ class EdocumentUblTestCase(ModuleTestCase):
     @with_transaction()
     def test_Invoice_2(self):
         "Test Invoice-2"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('edocument.ubl.invoice')
         InvoiceReport = pool.get('account.invoice', type='report')
         with patch.object(InvoiceReport, 'execute') as execute:
@@ -176,7 +176,7 @@ class EdocumentUblTestCase(ModuleTestCase):
     @with_transaction()
     def test_Invoice_2_Peppol_BIS_3(self):
         "Test Invoice-2"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('edocument.ubl.invoice')
         InvoiceReport = pool.get('account.invoice', type='report')
         with patch.object(InvoiceReport, 'execute') as execute:
@@ -195,7 +195,7 @@ class EdocumentUblTestCase(ModuleTestCase):
     @with_transaction()
     def test_CreditNote_2(self):
         "Test CreditNote-2"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('edocument.ubl.invoice')
         InvoiceReport = pool.get('account.invoice', type='report')
         with patch.object(InvoiceReport, 'execute') as execute:
@@ -223,7 +223,7 @@ class EdocumentUblTestCase(ModuleTestCase):
     @with_transaction()
     def test_CreditNote_2_Peppol_BIS_3(self):
         "Test CreditNote-2"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('edocument.ubl.invoice')
         InvoiceReport = pool.get('account.invoice', type='report')
         with patch.object(InvoiceReport, 'execute') as execute:
@@ -251,7 +251,7 @@ class EdocumentUblTestCase(ModuleTestCase):
     @with_transaction()
     def test_identifier_eas(self):
         "Test EAS identifier"
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('party.identifier')
 
         for type, code, eas_code, eas, vatin in [

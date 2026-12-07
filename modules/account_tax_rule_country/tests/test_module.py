@@ -4,10 +4,10 @@
 import unittest
 from unittest.mock import Mock
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 # Coog does not ship sale/purchase/stock (not in tryton-modules-whitelist), so
@@ -27,7 +27,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_account_chart(self):
         'Test creation and update of minimal chart of accounts'
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         UpdateChart = pool.get('account.update_chart', type='wizard')
 
@@ -43,7 +43,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
 
     @classmethod
     def _create_countries(cls):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
 
@@ -67,14 +67,14 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
         return [country1, country2]
 
     def _get_taxes(cls):
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         tax, = Tax.search([])
         target_tax, = Tax.copy([tax])
         return [tax, target_tax]
 
     def _create_rule(cls, lines):
-        pool = Pool()
+        pool = tx.pool
         TaxRule = pool.get('account.tax.rule')
         return TaxRule.create([{
                     'name': 'Test',
@@ -180,7 +180,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_no_origin(self):
         "Check tax rule pattern without origin"
-        pool = Pool()
+        pool = tx.pool
         InvoiceLine = pool.get('account.invoice.line')
         invoice_line = InvoiceLine(origin=None, invoice=None)
 
@@ -197,7 +197,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_sale_line(self):
         "Check tax rule pattern with sale line origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')
@@ -233,7 +233,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_purchase_line(self):
         "Check tax rule pattern with purchase line origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')
@@ -267,7 +267,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_stock_move_from_location(self):
         "Check tax rule pattern with stock move from location origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')
@@ -297,7 +297,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_shipment_out_return(self):
         "Check tax rule pattern with shipment out return origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')
@@ -329,7 +329,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_stock_move_to_location(self):
         "Check tax rule pattern with stock move to location origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')
@@ -360,7 +360,7 @@ class AccountTaxRuleCountryTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_check_tax_rule_pattern_origin_shipment_out(self):
         "Check tax rule pattern with shipment out origin"
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         InvoiceLine = pool.get('account.invoice.line')
         Location = pool.get('stock.location')

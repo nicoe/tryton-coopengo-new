@@ -6,11 +6,11 @@ from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction, inactive_records
+from trytond.transaction import inactive_records
 
 
 class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
@@ -19,7 +19,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
 
     @with_transaction()
     def test_forecast_rec_name(self):
-        pool = Pool()
+        pool = tx.pool
         Forecast = pool.get('stock.forecast')
         Location = pool.get('stock.location')
 
@@ -46,7 +46,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_distribute(self):
         'Test distribute'
-        pool = Pool()
+        pool = tx.pool
         Line = pool.get('stock.forecast.line')
         line = Line()
         for values, result in (
@@ -61,7 +61,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_create_moves_before(self):
         "Test create moves before start date"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -140,7 +140,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_create_moves_during(self):
         "Test create moves during the period"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -219,7 +219,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_create_moves_after(self):
         "Test create not moves after end date"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -267,7 +267,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_complete(self):
         'Test complete'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -326,7 +326,7 @@ class StockForecastTestCase(CompanyTestMixin, ModuleTestCase):
                         'company': company.id,
                         }])
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     active_model=Forecast.__name__, active_id=forecast.id):
                 session_id, _, _ = ForecastComplete.create()
                 forecast_complete = ForecastComplete(session_id)

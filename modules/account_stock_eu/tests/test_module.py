@@ -2,8 +2,8 @@
 # this repository contains the full copyright notices and license terms.
 from unittest.mock import Mock, patch
 
+from trytond import tx
 from trytond.modules.account.exceptions import FiscalYearNotFoundError
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -15,7 +15,7 @@ class AccountStockEuTestCase(ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required(self):
         "Test incoterm required on sale"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         FiscalYear = pool.get('account.fiscalyear')
         Country = pool.get('country.country')
@@ -60,7 +60,7 @@ class AccountStockEuTestCase(ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required_same_country(self):
         "Test incoterm required on sale with same country"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         FiscalYear = pool.get('account.fiscalyear')
         Country = pool.get('country.country')
@@ -96,7 +96,7 @@ class AccountStockEuTestCase(ModuleTestCase):
     @with_transaction()
     def test_sale_incoterm_required_no_country(self):
         "Test incoterm required on sale without country"
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         FiscalYear = pool.get('account.fiscalyear')
 

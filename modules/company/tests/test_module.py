@@ -7,20 +7,20 @@ from collections import defaultdict
 from contextlib import contextmanager
 from unittest.mock import patch
 
+from trytond import tx
 from trytond.model import ModelStorage, ModelView
 from trytond.modules.company.model import CompanyMultiValueMixin
 from trytond.modules.currency.tests import add_currency_rate, create_currency
 from trytond.modules.party.tests import (
     PartyCheckEraseMixin, PartyCheckReplaceMixin)
-from trytond.pool import Pool, isregisteredby
+from trytond.pool import isregisteredby
 from trytond.pyson import Eval, PYSONEncoder
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 from trytond.tools import timezone as tz
-from trytond.transaction import Transaction
 
 
 def create_company(name='Dunder Mifflin', currency=None):
-    pool = Pool()
+    pool = tx.pool
     Party = pool.get('party.party')
     Company = pool.get('company.company')
 
@@ -38,7 +38,7 @@ def create_company(name='Dunder Mifflin', currency=None):
 
 
 def create_employee(company, name="Pam Beesly"):
-    pool = Pool()
+    pool = tx.pool
     Party = pool.get('party.party')
     Employee = pool.get('company.employee')
 
@@ -53,13 +53,13 @@ def create_employee(company, name="Pam Beesly"):
 
 @contextmanager
 def set_company(company):
-    pool = Pool()
+    pool = tx.pool
     User = pool.get('res.user')
-    User.write([User(Transaction().user)], {
+    User.write([User(tx.transaction.user)], {
             'companies': [('add', [company.id])],
             'company': company.id,
                 })
-    with Transaction().set_context(User.get_preferences(context_only=True)):
+    with tx.transaction.set_context(User.get_preferences(context_only=True)):
         yield
 
 
@@ -75,7 +75,7 @@ class CompanyTestMixin:
     @with_transaction()
     def test_company_multivalue_context(self):
         "Test context of company multivalue target"
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
         for mname, model in pool.iterobject():
             if (not isregisteredby(model, self.module)
@@ -114,7 +114,7 @@ class CompanyTestMixin:
     @with_transaction()
     def test_company_rule(self):
         "Test missing company rule"
-        pool = Pool()
+        pool = tx.pool
         Rule = pool.get('ir.rule')
         Company = pool.get('company.company')
 
@@ -167,7 +167,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_employe(self):
         'Create employee'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Employee = pool.get('company.employee')
         company1 = create_company()
@@ -184,9 +184,9 @@ class CompanyTestCase(
     @with_transaction()
     def test_user_company(self):
         'Test user company'
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         company1 = create_company()
         company2 = create_company('Michael Scott Paper Company',
@@ -230,9 +230,9 @@ class CompanyTestCase(
     @with_transaction()
     def test_user_root_company(self):
         "Test root user company"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
-        transaction = Transaction()
+        transaction = tx.transaction
         company = create_company()
         root = User(0)
         root.company = None
@@ -240,16 +240,16 @@ class CompanyTestCase(
         root.save()
 
         with transaction.set_user(0):
-            with Transaction().set_context(company=company.id):
+            with tx.transaction.set_context(company=company.id):
                 root = User(0)
                 self.assertEqual(root.company, company)
 
     @with_transaction()
     def test_user_employee(self):
         "Test user employee"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         company = create_company()
 
@@ -296,9 +296,9 @@ class CompanyTestCase(
     @with_transaction()
     def test_user_root_employee(self):
         "Test root user employee"
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
-        transaction = Transaction()
+        transaction = tx.transaction
         company = create_company()
         employee = create_employee(company, "Jim Halper")
         root = User(0)
@@ -307,7 +307,7 @@ class CompanyTestCase(
         root.save()
 
         with transaction.set_user(0):
-            with Transaction().set_context(employee=employee.id):
+            with tx.transaction.set_context(employee=employee.id):
                 root = User(0)
                 self.assertEqual(root.employee, employee)
 
@@ -338,7 +338,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_employee_active_no_dates(self):
         "Test employee active with dates"
-        pool = Pool()
+        pool = tx.pool
         Employee = pool.get('company.employee')
 
         company = create_company()
@@ -361,7 +361,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_employee_active_start_date(self):
         "Test employee active with start date"
-        pool = Pool()
+        pool = tx.pool
         Employee = pool.get('company.employee')
 
         company = create_company()
@@ -369,18 +369,18 @@ class CompanyTestCase(
         employee.start_date = dt.date.today()
         employee.save()
 
-        with Transaction().set_context(date=employee.start_date):
+        with tx.transaction.set_context(date=employee.start_date):
             self.assertEqual(Employee(employee).active, True)
             self.assertEqual(Employee.search([
                         ('active', '=', True),
                         ]), [employee])
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 date=employee.start_date - dt.timedelta(days=1)):
             self.assertEqual(Employee(employee).active, False)
             self.assertEqual(Employee.search([
                         ('active', '=', True),
                         ]), [])
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 date=employee.start_date + dt.timedelta(days=1)):
             self.assertEqual(Employee(employee).active, True)
             self.assertEqual(Employee.search([
@@ -390,7 +390,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_employee_active_end_date(self):
         "Test employee active with end date"
-        pool = Pool()
+        pool = tx.pool
         Employee = pool.get('company.employee')
 
         company = create_company()
@@ -398,18 +398,18 @@ class CompanyTestCase(
         employee.end_date = dt.date.today()
         employee.save()
 
-        with Transaction().set_context(date=employee.end_date):
+        with tx.transaction.set_context(date=employee.end_date):
             self.assertEqual(Employee(employee).active, True)
             self.assertEqual(Employee.search([
                         ('active', '=', True),
                         ]), [employee])
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 date=employee.end_date - dt.timedelta(days=1)):
             self.assertEqual(Employee(employee).active, True)
             self.assertEqual(Employee.search([
                         ('active', '=', True),
                         ]), [employee])
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 date=employee.end_date + dt.timedelta(days=1)):
             self.assertEqual(Employee(employee).active, False)
             self.assertEqual(Employee.search([
@@ -421,7 +421,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_today(self):
         "Test today is using the timezone of the contextual company"
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
 
         company = create_company()
@@ -429,7 +429,7 @@ class CompanyTestCase(
         company.save()
 
         with patch('datetime.datetime') as datetime:
-            with Transaction().set_context(company=company.id):
+            with tx.transaction.set_context(company=company.id):
                 Date.today()
 
         datetime.now.assert_called_with(tz.ZoneInfo('CET'))
@@ -437,7 +437,7 @@ class CompanyTestCase(
     @with_transaction()
     def test_company_tax_identifier(self):
         "Test company tax identifier"
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Organization = pool.get('country.organization')
         Identifier = pool.get('party.identifier')

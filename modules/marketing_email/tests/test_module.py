@@ -4,8 +4,8 @@
 from unittest.mock import ANY, Mock, patch
 
 import trytond.config as config
+from trytond import tx
 from trytond.modules.marketing_email import marketing as marketing_module
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 from trytond.transaction import inactive_records
 
@@ -43,7 +43,7 @@ class MarketingEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_subscribe(self):
         "Test subscribe"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('marketing.email')
         EmailList = pool.get('marketing.email.list')
 
@@ -82,7 +82,7 @@ class MarketingEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_unsubscribe(self):
         "Test unsubscribe"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('marketing.email')
         EmailList = pool.get('marketing.email.list')
 
@@ -118,7 +118,7 @@ class MarketingEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_send_messages(self):
         "Test messages are sent to the list"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('marketing.email')
         EmailList = pool.get('marketing.email.list')
         Message = pool.get('marketing.email.message')

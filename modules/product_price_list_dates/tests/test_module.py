@@ -4,11 +4,10 @@
 import datetime
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
@@ -18,7 +17,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
         'product_price_list_cache', 'sale_price_list', 'purchase_price_list']
 
     def create_price_list(self, field, date):
-        pool = Pool()
+        pool = tx.pool
         PriceList = pool.get('product.price_list')
 
         price_list, = PriceList.create([{
@@ -34,7 +33,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
         return price_list
 
     def create_product(self, list_price=Decimal(10)):
-        pool = Pool()
+        pool = tx.pool
         Product = pool.get('product.product')
         Template = pool.get('product.template')
         Uom = pool.get('product.uom')
@@ -50,7 +49,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_start_date(self):
         "Test price list with start date"
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
 
         today = Date.today()
@@ -74,7 +73,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_end_date(self):
         "Test price list with end date"
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
 
         today = Date.today()
@@ -98,7 +97,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_with_context_date(self):
         "Test price list with context date"
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
 
         today = Date.today()
@@ -110,11 +109,11 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
             uom = product.default_uom
             price_list = self.create_price_list('start_date', tomorrow)
 
-            with Transaction().set_context(date=today):
+            with tx.transaction.set_context(date=today):
                 self.assertEqual(
                     price_list.compute(product, 1, uom),
                     Decimal(10))
-            with Transaction().set_context(date=tomorrow):
+            with tx.transaction.set_context(date=tomorrow):
                 self.assertEqual(
                     price_list.compute(product, 1, uom),
                     Decimal(9))
@@ -122,7 +121,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_price_list_cache(self):
         "Test price list cache"
-        pool = Pool()
+        pool = tx.pool
         Cache = pool.get('product.price_list.cache')
         Date = pool.get('ir.date')
 
@@ -145,7 +144,7 @@ class ProductPriceListDatesTestCase(CompanyTestMixin, ModuleTestCase):
                     (tomorrow, Decimal(9)),
                     ]:
                 with self.subTest(date=date):
-                    with Transaction().set_context(date=date):
+                    with tx.transaction.set_context(date=date):
                         cache = Cache.get(price_list, product)
                         self.assertEqual(cache.get_unit_price(1, uom), result)
 

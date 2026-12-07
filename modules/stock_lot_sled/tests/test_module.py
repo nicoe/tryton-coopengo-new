@@ -2,11 +2,10 @@
 # this repository contains the full copyright notices and license terms.
 import datetime
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class StockLotSLEDTestCase(CompanyTestMixin, ModuleTestCase):
@@ -17,7 +16,7 @@ class StockLotSLEDTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sled(self):
         'Test SLED'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -112,7 +111,7 @@ class StockLotSLEDTestCase(CompanyTestMixin, ModuleTestCase):
                         empty),
                     ({'stock_date_end': datetime.date.max}, empty),
                     ]:
-                with Transaction().set_context(context=context,
+                with tx.transaction.set_context(context=context,
                         locations=[storage.id]):
                     quantities = Product.products_by_location(
                         [storage.id], grouping_filter=([product.id],))
@@ -157,7 +156,7 @@ class StockLotSLEDTestCase(CompanyTestMixin, ModuleTestCase):
                     ]:
                 config.shelf_life_delay = delay
                 config.save()
-                with Transaction().set_context(context=context,
+                with tx.transaction.set_context(context=context,
                         locations=[storage.id]):
                     quantities = Product.products_by_location(
                         [storage.id], grouping_filter=([product.id],))

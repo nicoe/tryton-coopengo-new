@@ -4,18 +4,18 @@
 import datetime
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.account_invoice.exceptions import (
     PaymentTermValidationError)
 from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin)
 from trytond.modules.currency.tests import create_currency
 from trytond.modules.party.tests import PartyCheckReplaceMixin
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
 def set_invoice_sequences(fiscalyear):
-    pool = Pool()
+    pool = tx.pool
     Sequence = pool.get('ir.sequence.strict')
     SequenceType = pool.get('ir.sequence.type')
     InvoiceSequence = pool.get('account.fiscalyear.invoice_sequence')
@@ -45,7 +45,7 @@ class AccountInvoiceTestCase(
     @with_transaction()
     def test_payment_term(self):
         'Test payment_term'
-        pool = Pool()
+        pool = tx.pool
         PaymentTerm = pool.get('account.invoice.payment_term')
 
         cu1 = create_currency('cu1')
@@ -107,7 +107,7 @@ class AccountInvoiceTestCase(
     @with_transaction()
     def test_payment_term_with_repeating_decimal(self):
         "Test payment_term with repeating decimal"
-        pool = Pool()
+        pool = tx.pool
         PaymentTerm = pool.get('account.invoice.payment_term')
 
         PaymentTerm.create([{
@@ -126,7 +126,7 @@ class AccountInvoiceTestCase(
     @with_transaction()
     def test_payment_term_with_invalid_ratio_divisor(self):
         "Test payment_term with invalid ratio and divisor"
-        pool = Pool()
+        pool = tx.pool
         PaymentTerm = pool.get('account.invoice.payment_term')
 
         with self.assertRaises(PaymentTermValidationError):
@@ -146,7 +146,7 @@ class AccountInvoiceTestCase(
     @with_transaction()
     def test_payment_term_with_empty_value(self):
         'Test payment_term with empty'
-        pool = Pool()
+        pool = tx.pool
         PaymentTerm = pool.get('account.invoice.payment_term')
 
         cu1 = create_currency('cu1')
@@ -193,7 +193,7 @@ class AccountInvoiceTestCase(
     @with_transaction()
     def test_negative_amount(self):
         'Test payment term with negative amount'
-        pool = Pool()
+        pool = tx.pool
         PaymentTerm = pool.get('account.invoice.payment_term')
 
         cu1 = create_currency('cu1')

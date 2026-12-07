@@ -4,9 +4,9 @@
 import datetime
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, create_employee, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -17,7 +17,7 @@ class TimesheetCostTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_compute_cost_price(self):
         'Test compute_cost_price'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         EmployeeCostPrice = pool.get('company.employee_cost_price')
 

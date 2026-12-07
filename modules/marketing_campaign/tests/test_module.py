@@ -3,9 +3,9 @@
 
 from unittest.mock import patch
 
+from trytond import tx
 from trytond.model import ModelStorage
 from trytond.modules.marketing_campaign import MarketingCampaignUTM
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -19,7 +19,7 @@ class MarketingCampaignTestCase(ModuleTestCase):
     @with_transaction()
     def test_shortened_url_add_utm(self):
         "Test add UTM to shortened URL"
-        pool = Pool()
+        pool = tx.pool
         ShortenedURL = pool.get('web.shortened_url')
         URLAccess = pool.get('web.shortened_url.access')
         Campaign = pool.get('marketing.campaign')

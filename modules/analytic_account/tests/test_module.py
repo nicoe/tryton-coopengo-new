@@ -3,13 +3,12 @@
 
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart, get_fiscalyear
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.modules.currency.tests import create_currency
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
@@ -19,13 +18,13 @@ class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_account_debit_credit(self):
         'Test account debit/credit'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         AnalyticAccount = pool.get('analytic_account.account')
         Journal = pool.get('account.journal')
         Account = pool.get('account.account')
         Move = pool.get('account.move')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         party = Party(name='Party')
         party.save()
@@ -137,7 +136,7 @@ class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
                 self.assertEqual(analytic_account.balance, Decimal(70))
 
     def _test_analytic_line_state(self):
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         AnalyticAccount = pool.get('analytic_account.account')
         AnalyticLine = pool.get('analytic_account.line')
@@ -221,7 +220,7 @@ class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_move_line_state_roots_several_companies(self):
         "Test move line state with roots from several companies"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('analytic_account.account')
 
         extra_company = create_company()
@@ -241,7 +240,7 @@ class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_account_distribute(self):
         "Test account distribute"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('analytic_account.account')
         Distribution = pool.get('analytic_account.account.distribution')
 
@@ -261,7 +260,7 @@ class AnalyticAccountTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_account_distribute_remainder(self):
         "Test account distribute remainder"
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('analytic_account.account')
         Distribution = pool.get('analytic_account.account.distribution')
 

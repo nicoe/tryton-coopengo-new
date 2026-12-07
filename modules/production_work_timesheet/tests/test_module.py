@@ -3,9 +3,9 @@
 
 import datetime
 
+from trytond import tx
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, create_employee, set_company)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 
@@ -15,7 +15,7 @@ class ProductionWorkTimesheetTestCase(CompanyTestMixin, ModuleTestCase):
     extras = ['timesheet_cost']
 
     def create_work(self, production_state='draft'):
-        pool = Pool()
+        pool = tx.pool
         Work = pool.get('production.work')
         Operation = pool.get('production.routing.operation')
         WorkCenter = pool.get('production.work.center')
@@ -40,7 +40,7 @@ class ProductionWorkTimesheetTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_set_timesheet_work(self):
         'Test _set_timesheet_work'
-        pool = Pool()
+        pool = tx.pool
         Work = pool.get('production.work')
         TimesheetWork = pool.get('timesheet.work')
         Date = pool.get('ir.date')
@@ -87,7 +87,7 @@ class ProductionWorkTimesheetTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_timesheet_lines(self):
         'Test timesheet_lines'
-        pool = Pool()
+        pool = tx.pool
         TimesheetLine = pool.get('timesheet.line')
 
         company = create_company()
