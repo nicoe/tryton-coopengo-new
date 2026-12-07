@@ -1385,6 +1385,23 @@ div.empty-overlay {
     h2 { font-size: 1.25em; }
     h3 { font-size: 1.1em; }
     h4, h5, h6 { font-size: 1em; }
+
+    // Separators readable on the blue and the yellow cards. The padding
+    // widens the click target, the clipped background draws the line
+    hr {
+        border: 0;
+        height: 13px;
+        padding: 6px 0;
+        margin: 0.4em 0;
+        background-color: fade(@color-grey, 55%);
+        background-clip: content-box;
+        box-sizing: border-box;
+
+        &.ProseMirror-selectednode {
+            outline: 2px solid #1a73e8;
+            outline-offset: 1px;
+        }
+    }
 }
 
 div.panel:has( > div.panel-body > .markdown-source ) {
