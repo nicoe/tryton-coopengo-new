@@ -10,11 +10,10 @@ import json
 import datetime
 import decimal
 
+from trytond import tx
 from trytond.wizard import Wizard, StateTransition, StateView, Button
 from trytond.rpc import RPC
 from trytond.model import ModelSQL, ModelView, fields
-from trytond.transaction import Transaction
-from trytond.pool import Pool
 from trytond.pyson import Eval, Bool
 from trytond.i18n import gettext
 
@@ -149,7 +148,7 @@ class ModelInfo(ModelView):
 
     @classmethod
     def get_possible_model_names(cls):
-        pool = Pool()
+        pool = tx.pool
         return list([(x, x) for x in pool._pool['model'].keys()])
 
     @staticmethod
@@ -168,7 +167,7 @@ class ModelInfo(ModelView):
 
     def get_initial_module(self):
         # Get the module where the model is declared for the first time
-        base_model = Pool().get(self.model_name)
+        base_model = tx.pool.get(self.model_name)
 
         # The initial model is the class having the name of the given model in
         # the Method Resolution Order list (sorted from the oldest to the
@@ -184,8 +183,8 @@ class ModelInfo(ModelView):
 
     @staticmethod
     def field_translate(model_name, field_name, src):
-        Translation = Pool().get('ir.translation')
-        language = Transaction().language
+        Translation = tx.pool.get('ir.translation')
+        language = tx.transaction.language
         target = '%s,%s' % (model_name, field_name)
         ttype = 'field'
         missing_translation_src = src + ' [Missing Translation]'
@@ -198,7 +197,7 @@ class ModelInfo(ModelView):
             return missing_translation_src
 
     def get_field_info(self, field, field_name):
-        pool = Pool()
+        pool = tx.pool
         info = pool.get('ir.model.debug.model_info.field_info')()
         info.name = field_name
         info.string = self.field_translate(
@@ -216,7 +215,7 @@ class ModelInfo(ModelView):
             info.target_model = field.model_name
         elif isinstance(field, fields.Many2Many):
             if field.target:
-                info.target_model = Pool().get(field.relation_name)._fields[
+                info.target_model = tx.pool.get(field.relation_name)._fields[
                     field.target].model_name
             else:
                 info.target_model = field.relation_name
@@ -230,7 +229,7 @@ class ModelInfo(ModelView):
             info.has_domain = True
             info.field_domain = repr(field_domain)
 
-        base_model = Pool().get(self.model_name)
+        base_model = tx.pool.get(self.model_name)
         info.origin_module = self.get_field_module(base_model, field_name)
 
         return info
@@ -297,7 +296,7 @@ class ModelInfo(ModelView):
         self.refresh()
 
     def evaluate(self):
-        context_cls = Pool().get(self.model_name)
+        context_cls = tx.pool.get(self.model_name)
         context_instance = context_cls(self.id_to_calculate)
         context = {
             'instance': context_instance,
@@ -355,7 +354,7 @@ class ModelInfo(ModelView):
         self.field_infos = []
         if not self.model_name:
             return
-        TargetModel = Pool().get(self.model_name)
+        TargetModel = tx.pool.get(self.model_name)
         all_fields_infos = [self.get_field_info(field, field_name)
             for field_name, field in TargetModel._fields.items()]
         all_fields_infos = [
@@ -386,7 +385,7 @@ class ModelInfo(ModelView):
     @classmethod
     def raw_field_info(cls, base_model, field_name):
         if isinstance(base_model, str):
-            base_model = Pool().get(base_model)
+            base_model = tx.pool.get(base_model)
         field = base_model._fields[field_name]
         result = {
             'name': field_name,
@@ -406,7 +405,7 @@ class ModelInfo(ModelView):
             result['target_model'] = field.model_name
         elif isinstance(field, fields.Many2Many):
             if field.target:
-                result['target_model'] = Pool().get(
+                result['target_model'] = tx.pool.get(
                     field.relation_name)._fields[field.target].model_name
             else:
                 result['target_model'] = field.relation_name
@@ -430,7 +429,7 @@ class ModelInfo(ModelView):
 
     @classmethod
     def raw_field_infos(cls, models=None):
-        pool = Pool()
+        pool = tx.pool
         if models is None:
             models = [x[0] for x in cls.get_possible_model_names()]
         infos = cls.raw_model_infos(models)
@@ -522,7 +521,7 @@ class ModelInfo(ModelView):
 
     @classmethod
     def extract_views(cls, model_class, model_name, mro, model_data_cache):
-        pool = Pool()
+        pool = tx.pool
         View = pool.get('ir.ui.view')
         views = {x.id: x for x in View.search([('model', '=', model_name)])}
         master_views = {}
@@ -589,7 +588,7 @@ class ModelInfo(ModelView):
 
     @classmethod
     def raw_model_infos(cls, models):
-        pool = Pool()
+        pool = tx.pool
         infos = {}
         model_data = pool.get('ir.model.data').search([
                 ('model', '=', 'ir.ui.view')])
@@ -610,7 +609,7 @@ class ModelInfo(ModelView):
     @classmethod
     def raw_module_infos(cls):
         infos = {}
-        for module in Pool().get('ir.module').search([],
+        for module in tx.pool.get('ir.module').search([],
                 order=[('name', 'DESC')]):
             infos[module.name] = {
                 'state': module.state,
@@ -631,7 +630,7 @@ class ModelInfo(ModelView):
             base = base[:-1]
             if not base or base[0] != 'instance':
                 return [self.to_evaluate]
-            instance = Pool().get(self.model_name)(self.id_to_calculate)
+            instance = tx.pool.get(self.model_name)(self.id_to_calculate)
             value = eval('.'.join(base), {}, {'instance': instance})
             if not isinstance(value, (ModelSQL, ModelView)):
                 return [self.to_evaluate]
@@ -654,8 +653,8 @@ class DebugModel(Wizard):
 
     def default_model_info(self, name):
         return {
-            'model_name': Transaction().context.get('active_model', None),
-            'id_to_calculate': Transaction().context.get('active_id', None),
+            'model_name': tx.transaction.context.get('active_model', None),
+            'id_to_calculate': tx.transaction.context.get('active_id', None),
             'hide_functions': True,
             'filter_value': 'name',
             'name_filter': '',
@@ -697,7 +696,7 @@ class Debug(Wizard):
         return ''.join([x if x != '"' else '&quot;' for x in encoded])
 
     def synch_model_data(self):
-        ModelData = Pool().get('ir.model.data')
+        ModelData = tx.pool.get('ir.model.data')
         to_sync = ModelData.search([('out_of_sync', '=', True)])
         nb_to_sync = len(to_sync)
         if to_sync:
@@ -759,16 +758,16 @@ class DebugModelInstance(ModelSQL, ModelView):
 
     @classmethod
     def refresh(cls, name=None, models=None):
-        Model = Pool().get('debug.model')
+        Model = tx.pool.get('debug.model')
 
         # Fetch current data
-        base_data = Pool().get('ir.model.debug.model_info').raw_field_infos(
+        base_data = tx.pool.get('ir.model.debug.model_info').raw_field_infos(
             models)
         all_names = list(base_data.keys())
 
         # Delete all existing instances
         if base_data:
-            cursor = Transaction().connection.cursor()
+            cursor = tx.transaction.connection.cursor()
             table = cls.__table__()
             cursor.execute(f'TRUNCATE {table._name} CASCADE')
 
@@ -794,7 +793,7 @@ class DebugModelInstance(ModelSQL, ModelView):
 
     @classmethod
     def import_model(cls, model_name, data):
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('debug.model')
         MRO = pool.get('debug.model.mro')
         Method = pool.get('debug.model.method')
@@ -848,7 +847,7 @@ class DebugModelInstance(ModelSQL, ModelView):
         model = full_data[model_name]['__instance']
         methods = {x.name: x for x in model.methods}
 
-        Field = Pool().get('debug.model.field')
+        Field = tx.pool.get('debug.model.field')
         fields = []
         for field_name, field_data in data['fields'].items():
             field = Field()
@@ -891,7 +890,7 @@ class DebugModelInstance(ModelSQL, ModelView):
 
     @classmethod
     def import_views(cls, model_name, data, full_data):
-        View = Pool().get('debug.model.view')
+        View = tx.pool.get('debug.model.view')
         model = full_data[model_name]['__instance']
         fields = {x.name: x for x in model.fields_}
 
@@ -919,7 +918,7 @@ class DebugModelInstance(ModelSQL, ModelView):
 
     @classmethod
     def finalize_fields(cls, data):
-        pool = Pool()
+        pool = tx.pool
         Field = pool.get('debug.model.field')
 
         model_instance = data['__instance']
@@ -1177,8 +1176,8 @@ class RefreshDebugData(Wizard):
     refresh = StateTransition()
 
     def transition_refresh(self):
-        with Transaction().set_user(0):
-            Pool().get('debug.model').refresh(None)
+        with tx.transaction.set_user(0):
+            tx.pool.get('debug.model').refresh(None)
         return 'end'
 
 
@@ -1191,9 +1190,9 @@ class OpenInitialFrame(Wizard):
     open_frame = StateTransition()
 
     def transition_open_frame(self):
-        active_model = Transaction().context.get('active_model')
+        active_model = tx.transaction.context.get('active_model')
         assert active_model in ('debug.model', 'debug.model.method')
-        Model = Pool().get(active_model)
-        instance = Model(Transaction().context.get('active_id'))
+        Model = tx.pool.get(active_model)
+        instance = Model(tx.transaction.context.get('active_id'))
         instance.initial_frame.open_file([instance.initial_frame])
         return 'end'

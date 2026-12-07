@@ -14,10 +14,9 @@ import datetime
 import random
 from decimal import Decimal
 
+from trytond import tx
 from trytond.cache import Cache
-from trytond.pool import Pool
 from trytond.pyson import Bool, Eval, If, PYSONDecoder, PYSONEncoder
-from trytond.transaction import Transaction
 
 from .data import line_values, record_values
 from .models import WIDE_FIELDS
@@ -44,7 +43,7 @@ def scenario(group):
 
 
 def _models():
-    pool = Pool()
+    pool = tx.pool
     return (pool.get('debug.bench.record'), pool.get('debug.bench.line'),
         pool.get('debug.bench.category'), pool.get('debug.bench.tag'))
 
@@ -406,20 +405,20 @@ def bench_small_search_m2o(data):
 @scenario('service')
 def bench_context_switch(data):
     "set_context / reset_context / set_user and context reads, 3000 times"
-    transaction = Transaction()
+    transaction = tx.transaction
     for i in range(3000):
         with transaction.set_context(bench_code='R%06d' % i, bench_i=i):
             with transaction.set_context(_datetime=None):
-                Transaction().context.get('bench_code')
+                tx.transaction.context.get('bench_code')
             with transaction.reset_context(), transaction.set_user(0):
-                Transaction().user
+                tx.transaction.user
             transaction.get_cache()
 
 
 @scenario('service')
 def bench_memory_cache(data):
     "Cache.get hits with context-dependent keys, 2000 times"
-    transaction = Transaction()
+    transaction = tx.transaction
     for i in range(2000):
         with transaction.set_context(bench_flag=i % 7):
             key = ('debug.bench.record', i % 50, ('a', 'b'))
@@ -439,7 +438,7 @@ def bench_memory_cache_set(data):
 @scenario('service')
 def bench_access_check(data):
     "ModelAccess.check + FieldAccess.check (as done for every RPC / read)"
-    pool = Pool()
+    pool = tx.pool
     ModelAccess = pool.get('ir.model.access')
     FieldAccess = pool.get('ir.model.field.access')
     names = ['name', 'code', 'state', 'category', 'lines']
@@ -456,4 +455,4 @@ def bench_pool_get(data):
     names = ['debug.bench.record', 'debug.bench.line', 'ir.model',
         'res.user', 'ir.model.access']
     for i in range(5000):
-        Pool().get(names[i % 5])
+        tx.pool.get(names[i % 5])

@@ -5,7 +5,7 @@ import datetime
 import random
 from decimal import Decimal
 
-from trytond.pool import Pool
+from trytond import tx
 
 from .models import SELECTION, WIDE_FIELDS
 
@@ -82,7 +82,7 @@ def scaled_sizes(scale):
 
 def populate(scale=1.0, seed=42):
     "Create the dataset in the current transaction and return its ids"
-    pool = Pool()
+    pool = tx.pool
     Category = pool.get('debug.bench.category')
     Tag = pool.get('debug.bench.tag')
     Record = pool.get('debug.bench.record')

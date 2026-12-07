@@ -10,7 +10,6 @@ import inspect
 import re
 import logging
 
-
 logger = logging.getLogger('trytond:debug_module')
 
 
