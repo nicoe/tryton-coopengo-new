@@ -3,8 +3,8 @@
 import unittest
 from unittest.mock import Mock
 
+from trytond import tx
 from trytond import backend
-from trytond.pool import Pool
 from trytond.tests.test_tryton import (
     CONTEXT, DB_NAME, USER, TestCase, activate_module, with_transaction)
 from trytond.transaction import (
@@ -46,30 +46,30 @@ class TransactionTestCase(TestCase):
             self.assertEqual(transaction.user, USER)
             self.assertEqual(transaction.context.get('user'), None)
 
-            with Transaction().set_user(0):
+            with tx.transaction.set_user(0):
                 self.assertEqual(transaction.user, 0)
                 self.assertEqual(transaction.context.get('user'), None)
 
-            with Transaction().set_user(0, set_context=True):
+            with tx.transaction.set_user(0, set_context=True):
                 self.assertEqual(transaction.user, 0)
                 self.assertEqual(transaction.context.get('user'), USER)
 
                 # Nested same set_user should keep original context user
-                with Transaction().set_user(0, set_context=True):
+                with tx.transaction.set_user(0, set_context=True):
                     self.assertEqual(transaction.user, 0)
                     self.assertEqual(transaction.context.get('user'), USER)
 
                 # Unset user context
-                with Transaction().set_user(0, set_context=False):
+                with tx.transaction.set_user(0, set_context=False):
                     self.assertEqual(transaction.user, 0)
                     self.assertEqual(transaction.context.get('user'), None)
 
             # set context for non root
             self.assertRaises(ValueError,
-                Transaction().set_user, 2, set_context=True)
+                tx.transaction.set_user, 2, set_context=True)
 
             # not set context for non root
-            with Transaction().set_user(2):
+            with tx.transaction.set_user(2):
                 self.assertEqual(transaction.user, 2)
 
     def test_stacked_transactions(self):
@@ -78,9 +78,9 @@ class TransactionTestCase(TestCase):
                 as transaction:
             with transaction.new_transaction() as new_transaction:
                 self.assertIsNot(new_transaction, transaction)
-                self.assertIsNot(Transaction(), transaction)
-                self.assertIs(Transaction(), new_transaction)
-            self.assertIs(Transaction(), transaction)
+                self.assertIsNot(tx.transaction, transaction)
+                self.assertIs(tx.transaction, new_transaction)
+            self.assertIs(tx.transaction, transaction)
 
     def test_two_phase_commit(self):
         # A successful transaction
@@ -188,7 +188,7 @@ class SavepointTestCase(TestCase):
                 self.current_savepoint = 'foo'
                 self.savepoints = []
 
-        transaction = Transaction()
+        transaction = tx.transaction
         self.assertEqual(transaction.p_list, [])
 
         transaction.p_list = [1, 2, 3]
@@ -204,7 +204,7 @@ class SavepointTestCase(TestCase):
                 self.current_savepoint = 'foo'
                 self.savepoints = []
 
-        transaction = Transaction()
+        transaction = tx.transaction
         transaction.p_list = [1, 2, 3]
 
         transaction.current_savepoint = 'bar'
@@ -220,19 +220,19 @@ class SavepointTestCase(TestCase):
         "Test savepoint release"
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             record = Model(value=1)
             record.save()
             record_id = record.id
-            with Transaction().savepoint():
+            with tx.transaction.savepoint():
                 record = Model(record_id)
                 record.value = 2
                 record.save()
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
             record = Model(record_id)
             self.assertEqual(record.value, 2)
@@ -241,28 +241,28 @@ class SavepointTestCase(TestCase):
         "Test savepoint rollback"
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             record = Model(value=1)
             record.save()
             record_id = record.id
-            with Transaction().savepoint():
+            with tx.transaction.savepoint():
                 record = Model(record_id)
                 record.value = 2
                 record.save()
-                with Transaction().savepoint():
+                with tx.transaction.savepoint():
                     record = Model(record_id)
                     record.value = 3
                     record.save()
-                    with Transaction().savepoint() as sp:
+                    with tx.transaction.savepoint() as sp:
                         record = Model(record_id)
                         record.value = 4
                         record.save()
                         sp.rollback()
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
             record = Model(record_id)
             self.assertEqual(record.value, 3)
@@ -270,28 +270,28 @@ class SavepointTestCase(TestCase):
     def test_named_rollback(self):
         "Test rollbacking a named savepoint"
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             record = Model(value=1)
             record.save()
             record_id = record.id
-            with Transaction().savepoint():
+            with tx.transaction.savepoint():
                 record = Model(record_id)
                 record.value = 2
                 record.save()
-                with Transaction().savepoint() as sp:
+                with tx.transaction.savepoint() as sp:
                     record = Model(record_id)
                     record.value = 3
                     record.save()
-                    with Transaction().savepoint():
+                    with tx.transaction.savepoint():
                         record = Model(record_id)
                         record.value = 4
                         record.save()
                         raise SavepointRollback(name=sp.name)
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
             record = Model(record_id)
             self.assertEqual(record.value, 2)
@@ -299,7 +299,7 @@ class SavepointTestCase(TestCase):
     def test_transaction_rollback(self):
         "Test rollbacking the whole transaction while using a savepoint"
         with Transaction().start(DB_NAME, USER) as transaction:
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             record = Model(value=1)
@@ -309,7 +309,7 @@ class SavepointTestCase(TestCase):
                 transaction.rollback()
 
         with Transaction().start(DB_NAME, USER) as transaction:
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             self.assertEqual(Model.search([('id', '=', record_id)]), [])
@@ -317,21 +317,21 @@ class SavepointTestCase(TestCase):
     def test_context_manager_with_exception(self):
         "Test using a context manager rollbacking on some exceptions"
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
 
             record = Model(value=1)
             record.save()
             record_id = record.id
 
-            with Transaction().savepoint(rollback_on=KeyError):
+            with tx.transaction.savepoint(rollback_on=KeyError):
                 record = Model(record_id)
                 record.value = 2
                 record.save()
                 raise KeyError
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint')
             record = Model(record_id)
             self.assertEqual(record.value, 1)
@@ -340,20 +340,20 @@ class SavepointTestCase(TestCase):
         "Test rollbacking a named savepoint when ir.log are involved"
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Model = pool.get('test.savepoint.logging')
 
             Model.new(1)
-            with Transaction().savepoint():
+            with tx.transaction.savepoint():
                 Model.new(2)
-                with Transaction().savepoint() as sp:
+                with tx.transaction.savepoint() as sp:
                     Model.new(3)
-                    with Transaction().savepoint():
+                    with tx.transaction.savepoint():
                         Model.new(4)
                         sp.rollback()
 
         with Transaction().start(DB_NAME, USER):
-            pool = Pool()
+            pool = tx.pool
             Log = pool.get('ir.model.log')
 
             logs = Log.search([
@@ -364,22 +364,22 @@ class SavepointTestCase(TestCase):
     @with_transaction()
     def test_record_set_property(self):
         "Test setting a property on a record with a different savepoint"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint')
 
         record = Model(value=1)
         record.save()
         with self.assertRaises(AssertionError):
-            with Transaction().savepoint():
+            with tx.transaction.savepoint():
                 record.value = 2
 
     @with_transaction()
     def test_rollback_cache_invalidation(self):
         "Test rollbacking a savepoint does not pollute the cache"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint.cache_read')
 
-        with Transaction().savepoint() as sp:
+        with tx.transaction.savepoint() as sp:
             record, = Model.create([{
                         'value': 1,
                         }])
@@ -388,13 +388,13 @@ class SavepointTestCase(TestCase):
             Model.search([('value', '=', 1)])
             sp.rollback()
 
-        cache = Transaction().get_cache()
+        cache = tx.transaction.get_cache()
         self.assertNotIn(record_id, cache[Model.__name__])
 
     @with_transaction()
     def test_cache_copy_on_savepoint(self):
         "Test the copy of the cache when using a savepoint"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint')
 
         record = Model(value=1)
@@ -402,7 +402,7 @@ class SavepointTestCase(TestCase):
         record_id = record.id
         Model.search([('value', '=', 1)])
 
-        transaction = Transaction()
+        transaction = tx.transaction
 
         with transaction.savepoint():
             cache = transaction.get_cache()
@@ -421,7 +421,7 @@ class SavepointTestCase(TestCase):
     @with_transaction()
     def test_decorator(self):
         "Test with_savepoint decorator"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint.decorator')
 
         Model.method(1)
@@ -432,7 +432,7 @@ class SavepointTestCase(TestCase):
     @with_transaction()
     def test_decorator_rollback(self):
         "Test with_savepoint decorator doing a rollback"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint.decorator')
 
         Model.method(2, AttributeError)
@@ -443,7 +443,7 @@ class SavepointTestCase(TestCase):
     @with_transaction()
     def test_decorator_exception(self):
         "Test with_savepoint decorator accepting exceptions"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint.decorator')
 
         Model.method_w_exception(3, ZeroDivisionError)
@@ -454,7 +454,7 @@ class SavepointTestCase(TestCase):
     @with_transaction()
     def test_decorator_exception_rollback(self):
         "Test with_savepoint decorator raising an exception"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.savepoint.decorator')
 
         with self.assertRaises(AttributeError):

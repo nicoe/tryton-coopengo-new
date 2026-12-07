@@ -2,11 +2,10 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model.exceptions import AccessError
-from trytond.pool import Pool
 from trytond.tests.test_tryton import (
     TestCase, activate_module, with_transaction)
-from trytond.transaction import Transaction
 
 _context = {'_check_access': True}
 
@@ -23,9 +22,9 @@ class _ModelAccessTestCase(TestCase):
 
     @property
     def group(self):
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
-        group, = Group.search([('users', '=', Transaction().user)])
+        group, = Group.search([('users', '=', tx.transaction.user)])
         return group
 
     def _assert(self, record):
@@ -37,7 +36,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_empty(self):
         "Test access without model access"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
 
@@ -46,7 +45,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_without_group(self):
         "Test access without group"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -61,7 +60,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_without_group(self):
         "Test no access without group"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -76,7 +75,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_groups(self):
         "Test one access with groups"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -96,7 +95,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_without_group(self):
         "Test one access without group"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -116,7 +115,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_all_access_with_groups(self):
         "Test all access with groups"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -136,7 +135,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_groups(self):
         "Test no access with groups"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -156,7 +155,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_group(self):
         "Test one access with group"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -171,7 +170,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_group(self):
         "Test no access with group"
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
@@ -186,7 +185,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_other_group(self):
         "Test one access with other group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -208,7 +207,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_other_group(self):
         "Test no access with other group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -230,7 +229,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_inactive_group(self):
         "Test no access with inactive group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -253,7 +252,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_member_inactive_group(self):
         "Test no access when member of an inactive group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -261,7 +260,7 @@ class _ModelAccessTestCase(TestCase):
         inactive_group, = Group.create([{
                     'name': 'Test',
                     'active': False,
-                    'users': [('add', [Transaction().user])],
+                    'users': [('add', [tx.transaction.user])],
                     }])
         record, = TestAccess.create([{}])
         ModelAccess.create([{
@@ -280,7 +279,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_other_group_no_perm(self):
         "Test one access with other group no perm"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -302,7 +301,7 @@ class _ModelAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_inherited_from_parent(self):
         "Test access inherited from parent"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         ModelAccess = pool.get('ir.model.access')
         TestAccess = pool.get(self.model_name)
@@ -329,13 +328,13 @@ class ModelAccessReadTestCase(_ModelAccessTestCase):
     _perm = 'perm_read'
 
     def _assert(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         TestAccess.read([record.id], ['field1'])
         TestAccess.search([])
 
     def _assert_raises(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         with self.assertRaises(AccessError):
             TestAccess.read([record.id], ['field1'])
@@ -345,7 +344,7 @@ class ModelAccessReadTestCase(_ModelAccessTestCase):
     @with_transaction(context=_context)
     def test_access_relate_empty(self):
         "Test access on search relate without model access"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         record, = TestAccess.create([{}])
 
@@ -356,7 +355,7 @@ class ModelAccessReadTestCase(_ModelAccessTestCase):
     @with_transaction(context=_context)
     def test_access_relate(self):
         "Test access on search relate"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         ModelAccess = pool.get('ir.model.access')
         record, = TestAccess.create([{}])
@@ -375,7 +374,7 @@ class ModelAccessReadTestCase(_ModelAccessTestCase):
     @with_transaction(context=_context)
     def test_no_access_relate(self):
         "Test no access on search relate"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         ModelAccess = pool.get('ir.model.access')
         record, = TestAccess.create([{}])
@@ -399,12 +398,12 @@ class ModelAccessWriteTestCase(_ModelAccessTestCase):
     _perm = 'perm_write'
 
     def _assert(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         TestAccess.write([record], {})
 
     def _assert_raises(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         with self.assertRaises(AccessError):
             TestAccess.write([record], {})
@@ -414,12 +413,12 @@ class ModelAccessCreateTestCase(_ModelAccessTestCase):
     _perm = 'perm_create'
 
     def _assert(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         TestAccess.create([{}])
 
     def _assert_raises(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         with self.assertRaises(AccessError):
             TestAccess.create([{}])
@@ -429,12 +428,12 @@ class ModelAccessDeleteTestCase(_ModelAccessTestCase):
     _perm = 'perm_delete'
 
     def _assert(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         TestAccess.delete([record])
 
     def _assert_raises(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         with self.assertRaises(AccessError):
             TestAccess.delete([record])
@@ -445,13 +444,13 @@ class ModelAccessModelTestCase(_ModelAccessTestCase):
     _perm = 'perm_read'
 
     def _assert(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         TestAccess.read([record.id], ['field1'])
         TestAccess.search([])
 
     def _assert_raises(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get(self.model_name)
         with self.assertRaises(AccessError):
             TestAccess.read([record.id], ['field1'])
@@ -469,9 +468,9 @@ class _ModelFieldAccessTestCase(TestCase):
 
     @property
     def group(self):
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
-        group, = Group.search([('users', '=', Transaction().user)])
+        group, = Group.search([('users', '=', tx.transaction.user)])
         return group
 
     def _assert1(self, record):
@@ -489,7 +488,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_empty(self):
         "Test access without model field access"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
 
@@ -499,7 +498,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_without_group(self):
         "Test access without group"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -516,7 +515,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_without_group(self):
         "Test no access without group"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -533,7 +532,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_groups(self):
         "Test one access with groups"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -556,7 +555,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_without_group(self):
         "Test one access without group"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -579,7 +578,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_all_access_with_groups(self):
         "Test all access with groups"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -602,7 +601,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_groups(self):
         "Test no access with groups"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -625,7 +624,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_group(self):
         "Test one access with group"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -642,7 +641,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_group(self):
         "Test no access with group"
-        pool = Pool()
+        pool = tx.pool
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
         record, = TestAccess.create([{}])
@@ -659,7 +658,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_other_group(self):
         "Test no access with other group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -684,7 +683,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_other_group(self):
         "Test no access with other group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -709,7 +708,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_inactive_group(self):
         "Test no access with inactive group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -735,7 +734,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access_with_member_inactive_group(self):
         "Test no access when member of an inactive group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -743,7 +742,7 @@ class _ModelFieldAccessTestCase(TestCase):
         inactive_group, = Group.create([{
                     'name': 'Test',
                     'active': False,
-                    'users': [('add', [Transaction().user])],
+                    'users': [('add', [tx.transaction.user])],
                     }])
         record, = TestAccess.create([{}])
         FieldAccess.create([{
@@ -765,7 +764,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_one_access_with_other_group_no_perm(self):
         "Test one access with other group no perm"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -790,7 +789,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_inherited_from_parent(self):
         "Test no access with other group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -818,7 +817,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_access(self):
         "Test two access"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -843,7 +842,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_no_access(self):
         "Test two no access"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -868,7 +867,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_both_access(self):
         "Test two both access"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -893,7 +892,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_access_with_group(self):
         "Test two access with group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -918,7 +917,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_access_with_groups(self):
         "Test two access with groups"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -943,7 +942,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_no_access_with_group(self):
         "Test two no access with group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -968,7 +967,7 @@ class _ModelFieldAccessTestCase(TestCase):
     @with_transaction(context=_context)
     def test_two_both_access_with_group(self):
         "Test two both access with group"
-        pool = Pool()
+        pool = tx.pool
         Group = pool.get('res.group')
         FieldAccess = pool.get('ir.model.field.access')
         TestAccess = pool.get('test.access')
@@ -995,19 +994,19 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     _perm = 'perm_read'
 
     def _assert1(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         TestAccess.read([record.id], ['field1'])
         TestAccess.search([('field1', '=', 'test')])
 
     def _assert2(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         TestAccess.read([record.id], ['field2'])
         TestAccess.search([('field2', '=', 'test')])
 
     def _assert_raises1(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         with self.assertRaises(AccessError):
             TestAccess.read([record.id], ['field1'])
@@ -1015,7 +1014,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
             TestAccess.search([('field1', '=', 'test')])
 
     def _assert_raises2(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         with self.assertRaises(AccessError):
             TestAccess.read([record.id], ['field2'])
@@ -1025,7 +1024,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     @with_transaction(context=_context)
     def test_access_search_relate_empty(self):
         "Test access on search relate"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
 
         TestAccess.search([('relate.value', '=', 42)])
@@ -1034,7 +1033,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     @with_transaction(context=_context)
     def test_access_search_relate(self):
         "Test access on search relate"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         FieldAccess = pool.get('ir.model.field.access')
         FieldAccess.create([{
@@ -1052,7 +1051,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     @with_transaction(context=_context)
     def test_no_access_search_relate(self):
         "Test access on search relate"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         FieldAccess = pool.get('ir.model.field.access')
         FieldAccess.create([{
@@ -1075,7 +1074,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     @with_transaction(context=_context)
     def test_access_search_relate_parent_field(self):
         "Test access on search relate with a parent field"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         FieldAccess = pool.get('ir.model.field.access')
         FieldAccess.create([{
@@ -1089,7 +1088,7 @@ class ModelFieldAccessReadTestCase(_ModelFieldAccessTestCase):
     @with_transaction(context=_context)
     def test_no_access_search_relate_parent_field(self):
         "Test no access on search relate with a parent field"
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         FieldAccess = pool.get('ir.model.field.access')
         FieldAccess.create([{
@@ -1106,23 +1105,23 @@ class ModelFieldAccessWriteTestCase(_ModelFieldAccessTestCase):
     _perm = 'perm_write'
 
     def _assert1(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         TestAccess.write([record], {'field1': 'test'})
 
     def _assert2(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         TestAccess.write([record], {'field2': 'test'})
 
     def _assert_raises1(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         with self.assertRaises(AccessError):
             TestAccess.write([record], {'field1': 'test'})
 
     def _assert_raises2(self, record):
-        pool = Pool()
+        pool = tx.pool
         TestAccess = pool.get('test.access')
         with self.assertRaises(AccessError):
             TestAccess.write([record], {'field2': 'test'})
@@ -1136,7 +1135,7 @@ class MenuActionAccessReadTestCase(TestCase):
         activate_module('tests')
 
     def create_menu(self, access=None):
-        pool = Pool()
+        pool = tx.pool
         Action = pool.get('ir.action.act_window')
         Menu = pool.get('ir.ui.menu')
         ModelAccess = pool.get('ir.model.access')
@@ -1156,7 +1155,7 @@ class MenuActionAccessReadTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access_empty(self):
         "Search menu without model access"
-        pool = Pool()
+        pool = tx.pool
         Menu = pool.get('ir.ui.menu')
 
         menu = self.create_menu()
@@ -1166,7 +1165,7 @@ class MenuActionAccessReadTestCase(TestCase):
     @with_transaction(context=_context)
     def test_access(self):
         "Search menu with model access"
-        pool = Pool()
+        pool = tx.pool
         Menu = pool.get('ir.ui.menu')
 
         menu = self.create_menu(True)
@@ -1176,7 +1175,7 @@ class MenuActionAccessReadTestCase(TestCase):
     @with_transaction(context=_context)
     def test_no_access(self):
         "Search menu with no model access"
-        pool = Pool()
+        pool = tx.pool
         Menu = pool.get('ir.ui.menu')
 
         menu = self.create_menu(False)

@@ -9,7 +9,6 @@ import warnings
 from functools import cache
 from getpass import getuser
 
-import __main__ as main
 
 __all__ = [
     'get_hostname', 'get_port', 'split_netloc',

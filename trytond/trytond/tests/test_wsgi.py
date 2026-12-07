@@ -7,6 +7,7 @@ from unittest.mock import Mock, sentinel
 
 from werkzeug.routing import Map, Rule
 
+from trytond import tx
 from trytond import security
 from trytond.exceptions import TrytonException
 from trytond.pool import Pool
@@ -147,7 +148,7 @@ class TrytonWSGITestCase(RouteTestCase):
 
     @classmethod
     def setUpDatabase(cls):
-        pool = Pool()
+        pool = tx.pool
         User = pool.get('res.user')
         User.create([{
                     'name': 'user',
@@ -296,7 +297,7 @@ class TrytonWSGITestCase(RouteTestCase):
         _, _, token = session_cookie.rsplit(':', 2)
 
         with Transaction().start(self.db_name, 0):
-            pool = Pool()
+            pool = tx.pool
             Session = pool.get('ir.session')
             sessions = Session.search([('key', '=', token)])
             self.assertEqual(len(sessions), 1)
@@ -316,7 +317,7 @@ class TrytonWSGITestCase(RouteTestCase):
         self.assertIsNone(
             client.get_cookie(TRYTON_SESSION_COOKIE, path=f'/{self.db_name}'))
         with Transaction().start(self.db_name, 0):
-            pool = Pool()
+            pool = tx.pool
             Session = pool.get('ir.session')
             sessions = Session.search([('key', '=', token)])
             self.assertEqual(len(sessions), 0)

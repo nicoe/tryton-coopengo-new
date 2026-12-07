@@ -8,6 +8,7 @@ from getpass import getpass
 
 from sql import Literal, Table
 
+from trytond import tx
 from trytond import __series__, backend, config
 from trytond.pool import Pool
 from trytond.sendmail import send_test_email
@@ -50,7 +51,7 @@ def _check_update_needed(db_name, options):
 
     # Get main module version which stocked in the database
     version_control_table = Table('upgrade_version_control')
-    cursor = Transaction().connection.cursor()
+    cursor = tx.transaction.connection.cursor()
     cursor.execute(
         *version_control_table.select(version_control_table.current_version))
     db_main_module_version = cursor.fetchone()[0]
@@ -158,7 +159,7 @@ def run(options):
 
         if lang:
             with Transaction().start(db_name, 0) as transaction:
-                pool = Pool()
+                pool = tx.pool
                 Lang = pool.get('ir.lang')
                 languages = Lang.search([
                         ('code', 'in', lang),
@@ -219,7 +220,7 @@ def run(options):
             with Transaction().start(
                     db_name, 0, **transaction_extras) as transaction:
                 try:
-                    pool = Pool()
+                    pool = tx.pool
                     User = pool.get('res.user')
                     Configuration = pool.get('ir.configuration')
                     configuration = Configuration(1)
@@ -328,7 +329,7 @@ def validate(models, percentage=100):
     from trytond.model import ModelSingleton, ModelStorage
     from trytond.model.exceptions import ValidationError
     logger = logging.getLogger('validate')
-    pool = Pool()
+    pool = tx.pool
     if not models:
         models = sorted([n for n, _ in pool.iterobject()])
     ratio = min(100, percentage) / 100

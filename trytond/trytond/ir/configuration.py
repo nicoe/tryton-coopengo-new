@@ -2,9 +2,9 @@
 # this repository contains the full copyright notices and license terms.
 
 import trytond.config as config
+from trytond import tx
 from trytond.cache import Cache
 from trytond.model import ModelSingleton, ModelSQL, fields
-from trytond.transaction import Transaction
 
 
 class Configuration(ModelSingleton, ModelSQL):
@@ -25,7 +25,7 @@ class Configuration(ModelSingleton, ModelSQL):
 
         # Migration from 8.0
         if not has_production:
-            cursor = Transaction().connection.cursor()
+            cursor = tx.transaction.connection.cursor()
             cursor.execute(*table.update([table.production], [True]))
 
     @staticmethod
