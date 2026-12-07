@@ -8,11 +8,11 @@ import datetime
 from collections import OrderedDict
 from urllib.parse import quote
 
+from trytond import tx
 from trytond.i18n import gettext
 from trytond.rpc import RPC
 from trytond import config
-from trytond.pool import PoolMeta, Pool
-from trytond.transaction import Transaction
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval
 from trytond.exceptions import UserError
 
@@ -97,8 +97,8 @@ class Group(metaclass=PoolMeta):
             hashlib.sha512).hexdigest().upper()
 
     def get_paybox_parameters(self, config):
-        Company = Pool().get('company.company')
-        company = Company(Transaction().context.get('company'))
+        Company = tx.pool.get('company.company')
+        company = Company(tx.transaction.context.get('company'))
 
         parameters = OrderedDict()
         for required_paybox_param in ('PBX_SITE', 'PBX_RANG', 'secret',
@@ -150,7 +150,7 @@ class Group(metaclass=PoolMeta):
         return final_url
 
     def get_payments(self, state=None):
-        Payment = Pool().get('account.payment')
+        Payment = tx.pool.get('account.payment')
         condition = [('group', '=', self.id)]
         if state:
             condition.append(('state', '=', state))
@@ -158,18 +158,18 @@ class Group(metaclass=PoolMeta):
 
     @classmethod
     def update_payments(cls, groups, method_name, state=None):
-        Payment = Pool().get('account.payment')
+        Payment = tx.pool.get('account.payment')
         method = getattr(Payment, method_name)
         method(sum([list(x.get_payments(state)) for x in groups], []))
 
     @classmethod
     def reject_payment_group(cls, groups, *args):
-        Group = Pool().get('account.payment.group')
+        Group = tx.pool.get('account.payment.group')
         Group.update_payments(groups, 'fail')
 
     @classmethod
     def succeed_payment_group(cls, groups, *args):
-        Group = Pool().get('account.payment.group')
+        Group = tx.pool.get('account.payment.group')
         Group.update_payments(groups, 'succeed')
 
 
@@ -193,14 +193,14 @@ class ProcessPayment(metaclass=PoolMeta):
     __name__ = 'account.payment.process'
 
     def do_process(self, action):
-        pool = Pool()
+        pool = tx.pool
         Payment = pool.get('account.payment')
 
         action, res = super(ProcessPayment, self).do_process(action)
-        payments = Payment.browse(Transaction().context['active_ids'])
+        payments = Payment.browse(tx.transaction.context['active_ids'])
         is_paybox = any(p.journal.process_method == 'paybox' for p in payments)
         if res['res_id'] and is_paybox:
-            group = Pool().get('account.payment.group')(res['res_id'][0])
+            group = tx.pool.get('account.payment.group')(res['res_id'][0])
             res['paybox_url'] = group.generate_paybox_url()
             if not res['paybox_url']:
                 raise ProcessError(
