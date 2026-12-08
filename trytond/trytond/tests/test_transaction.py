@@ -188,7 +188,7 @@ class SavepointTestCase(TestCase):
                 self.current_savepoint = 'foo'
                 self.savepoints = []
 
-        transaction = tx.transaction
+        transaction = Transaction()
         self.assertEqual(transaction.p_list, [])
 
         transaction.p_list = [1, 2, 3]
@@ -204,7 +204,7 @@ class SavepointTestCase(TestCase):
                 self.current_savepoint = 'foo'
                 self.savepoints = []
 
-        transaction = tx.transaction
+        transaction = Transaction()
         transaction.p_list = [1, 2, 3]
 
         transaction.current_savepoint = 'bar'
