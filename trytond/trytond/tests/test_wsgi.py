@@ -7,11 +7,11 @@ from unittest.mock import Mock, sentinel
 
 from werkzeug.routing import Map, Rule
 
-from trytond import security
+from trytond import config, security
 from trytond.exceptions import TrytonException
 from trytond.pool import Pool
 from trytond.protocols.wrappers import (
-    TRYTON_SESSION_COOKIE, Response, decode_session_cookie,
+    TRYTON_SESSION_COOKIE, Response, allow_null_origin, decode_session_cookie,
     encode_session_cookie)
 from trytond.tests.test_tryton import Client, RouteTestCase, TestCase
 from trytond.transaction import Transaction
@@ -362,3 +362,97 @@ class TrytonWSGITestCase(RouteTestCase):
             f'/{self.db_name}/session_required',
             headers=[('Authorization', session_hdr)])
         self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+
+    def test_cors_allowed_origin(self):
+        cors_config = config.get('web', 'cors', '')
+        config.set('web', 'cors', 'https://example.test')
+        self.addCleanup(config.set, 'web', 'cors', cors_config)
+
+        app = TrytondWSGI()
+
+        @app.route('/route')
+        def _test_origin(request):
+            pass
+
+        client = Client(app, Response)
+        response = client.get(
+            '/route', headers={'Origin': 'https://example.test'})
+        self.assertEqual(
+            response.headers['Access-Control-Allow-Origin'],
+            'https://example.test')
+
+        response = client.get('/route')
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    def test_cors_disallowed_origin(self):
+        cors_config = config.get('web', 'cors', '')
+        config.set('web', 'cors', 'https://example.test')
+        self.addCleanup(config.set, 'web', 'cors', cors_config)
+
+        app = TrytondWSGI()
+
+        @app.route('/route')
+        def _test_origin(request):
+            pass
+
+        client = Client(app, Response)
+        response = client.get(
+            '/route', headers={'Origin': 'https://bad.example.test'})
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_cors_allowed_null_origin(self):
+        cors_config = config.get('web', 'cors', '')
+        config.set('web', 'cors', 'https://example.test')
+        self.addCleanup(config.set, 'web', 'cors', cors_config)
+
+        app = TrytondWSGI()
+
+        @app.route('/null_origin')
+        @allow_null_origin
+        def _null_origin(request):
+            pass
+
+        client = Client(app, Response)
+        response = client.get('/null_origin', headers={'Origin': 'null'})
+        self.assertNotIn('Access-Control-Allow-Origin', response.headers)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    def test_cors_disallowed_null_origin(self):
+        app = TrytondWSGI()
+
+        @app.route('/route')
+        def _required_origin(request):
+            pass
+
+        client = Client(app, Response)
+        response = client.get('/route', headers={'Origin': 'null'})
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_cors_allowed_credentials(self):
+        cors_config = config.get('web', 'cors', '')
+        config.set('web', 'cors', 'https://example.test')
+        self.addCleanup(config.set, 'web', 'cors', cors_config)
+
+        app = TrytondWSGI()
+
+        @app.route('/credentials', methods={'OPTIONS'})
+        def _cors_request_credentials(request):
+            response = Response('')
+            response.access_control_allow_credentials = True
+            return response
+
+        client = Client(app, Response)
+        response = client.options(
+            '/credentials', headers={
+                'Origin': 'https://example.test',
+                'Access-Control-Request-Method': 'PUT',
+                })
+        self.assertEqual(
+            response.headers['Access-Control-Allow-Origin'],
+            'https://example.test')
+        self.assertEqual(
+            response.headers['Access-Control-Allow-Methods'],
+            'PUT')
+        self.assertEqual(
+            response.headers['Access-Control-Allow-Credentials'],
+            'true')

@@ -1,15 +1,21 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
+import base64
 import os
 import time
 import unittest
+from http import HTTPStatus
 from unittest.mock import patch
 
-from trytond import backend, config
+from trytond import backend, config, security
 from trytond.bus import Bus, _MessageQueue, notify
+from trytond.pool import Pool
+from trytond.protocols.wrappers import Response
 from trytond.tests.test_tryton import (
-    DB_NAME, TestCase, activate_module, with_transaction)
+    DB_NAME, Client, RouteTestCase, TestCase, activate_module,
+    with_transaction)
 from trytond.transaction import Transaction
+from trytond.wsgi import app
 
 
 class MessageQueueTestCase(TestCase):
@@ -139,3 +145,89 @@ class BusTestCase(TestCase):
                     },
                 'channel': 'user:1',
                 })
+
+
+class BusRoutesTestCase(RouteTestCase):
+    module = 'res'
+
+    def setUp(self):
+        super().setUp()
+
+        polling_timeout = config.get('bus', 'long_polling_timeout')
+        config.set('bus', 'long_polling_timeout', '1')
+        self.addCleanup(
+            config.set, 'bus', 'long_polling_timeout', polling_timeout)
+
+        select_timeout = config.get('bus', 'select_timeout')
+        config.set('bus', 'select_timeout', '1')
+        self.addCleanup(
+            config.set, 'bus', 'select_timeout', select_timeout)
+
+        cors_config = config.get('web', 'cors', '')
+        config.set('web', 'cors', 'https://example.test')
+        self.addCleanup(config.set, 'web', 'cors', cors_config)
+
+    def tearDown(self):
+        pid = os.getpid()
+        if (pid, DB_NAME) in Bus._queues:
+            with Bus._queues_lock[pid]:
+                Bus._queues[pid, DB_NAME]['timeout'] = 0
+                listener = Bus._queues[pid, DB_NAME]['listener']
+            listener.join()
+        Bus._messages.clear()
+
+    @classmethod
+    def setUpDatabase(cls):
+        pool = Pool()
+        User = pool.get('res.user')
+        User.create([{
+                    'name': 'user',
+                    'login': 'user',
+                    'password': '12345678',
+                    }])
+
+    def test_preflight_no_bus(self):
+        "Testing the preflight route when there is no bus"
+        client = Client(app, Response)
+        response = client.options(
+            f'/{self.db_name}/bus', headers={
+                'Origin': 'https://example.test',
+                'Access-Control-Request-Method': 'POST',
+                })
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_preflight_bus(self):
+        "Testing the preflight route"
+        bus_subscribe = config.get('bus', 'allow_subscribe')
+        config.set('bus', 'allow_subscribe', 'true')
+        self.addCleanup(config.set, 'bus', 'allow_subscribe', bus_subscribe)
+
+        client = Client(app, Response)
+        response = client.options(
+            f'/{self.db_name}/bus', headers={
+                'Origin': 'https://example.test',
+                'Access-Control-Request-Method': 'POST',
+                })
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertTrue(response.access_control_allow_credentials)
+
+    @unittest.skipIf(backend.name == 'sqlite', 'SQLite has no channel')
+    def test_bus_subscribe(self):
+        bus_subscribe = config.get('bus', 'allow_subscribe')
+        config.set('bus', 'allow_subscribe', 'true')
+        self.addCleanup(config.set, 'bus', 'allow_subscribe', bus_subscribe)
+
+        user_id, key = security.login(
+            self.db_name, 'user', {'password': '12345678'})
+        client = Client(app, Response)
+        session_hdr = 'Session ' + base64.b64encode(
+            f'user:{user_id}:{key}'.encode('utf8')).decode('utf8')
+        response = client.post(
+            f'/{self.db_name}/bus',
+            json={
+                'channels': [],
+                },
+            headers={
+                'Authorization': session_hdr,
+                })
+        self.assertEqual(response.status_code, HTTPStatus.OK)

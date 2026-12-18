@@ -34,6 +34,9 @@
             url: url,
             type: 'POST',
             timeout: Sao.config.bus_timeout,
+            xhrFields: {
+                withCredentials: true,
+            },
         });
 
         Sao.Bus.request.done(function(response) {
