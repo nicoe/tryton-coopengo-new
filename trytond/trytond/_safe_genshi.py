@@ -84,6 +84,87 @@ class _SafeASTTransformer(ASTTransformer):
             raise ValueError(f"invalid match case {node!r}")
         return super().visit_MatchClass(node)
 
+    def visit_GeneratorExp(self, node):
+        gens = []
+        for generator in node.generators:
+            # comprehension = (expr target, expr iter, expr* ifs)
+            self.locals.append(set())
+            gen_kw = {}
+            if "is_async" in ast.comprehension._fields:
+                gen_kw["is_async"] = False
+            iter_ = self.visit(generator.iter)
+            gen = ast.comprehension(
+                self.visit(generator.target),
+                iter_,
+                [self.visit(if_) for if_ in generator.ifs],
+                **gen_kw)
+            gens.append(gen)
+
+        # use node.__class__ to make it reusable as ListComp
+        ret = node.__class__(self.visit(node.elt), gens)
+
+        # delete inserted locals
+        del self.locals[-len(node.generators):]
+        return ret
+
+    visit_ListComp = visit_GeneratorExp
+
+    def visit_Lambda(self, node):
+        new_defaults = []
+        if ((args := getattr(node, 'args', None))
+                and (defaults := getattr(args, 'defaults', None))):
+            for default in defaults:
+                new_defaults.append(self.visit(default))
+        new_kw_defaults = []
+        if (args and (kw_defaults := getattr(args, 'kw_defaults', None))):
+            for default in kw_defaults:
+                new_kw_defaults.append(self.visit(default))
+
+        self.locals.append(self._extract_names(node.args))
+        try:
+            return ast.Lambda(
+                ast.arguments(
+                    self.visit(node.args.posonlyargs),
+                    self.visit(node.args.args),
+                    self.visit(node.args.vararg),
+                    self.visit(node.args.kwonlyargs),
+                    new_kw_defaults or node.args.kw_defaults,
+                    self.visit(node.args.kwarg),
+                    new_defaults or node.args.defaults),
+                self.visit(node.body))
+        finally:
+            self.locals.pop()
+
+    def visit_FunctionDef(self, node):
+        new_defaults = []
+        if ((args := getattr(node, 'args', None))
+                and (defaults := getattr(args, 'defaults', None))):
+            for default in defaults:
+                new_defaults.append(self.visit(default))
+        new_kw_defaults = []
+        if (args and (kw_defaults := getattr(args, 'kw_defaults', None))):
+            for default in kw_defaults:
+                new_kw_defaults.append(self.visit(default))
+
+        self.locals.append(self._extract_names(node.args))
+        try:
+            return ast.FunctionDef(
+                node.name,
+                ast.arguments(
+                    self.visit(node.args.posonlyargs),
+                    self.visit(node.args.args),
+                    self.visit(node.args.vararg),
+                    self.visit(node.args.kwonlyargs),
+                    new_kw_defaults or node.args.kw_defaults,
+                    self.visit(node.args.kwarg),
+                    new_defaults or node.args.defaults),
+                self.visit(node.body),
+                node.decorator_list,
+                node.returns,
+                node.type_params)
+        finally:
+            self.locals.pop()
+
 
 class SafeExpressionASTTransformer(
         _SafeASTTransformer, ExpressionASTTransformer):
@@ -173,19 +254,7 @@ def genshi_patch():
                 return cls.undefined(key, owner=obj)
             raise
 
-    @classmethod
-    def patched_globals(cls, data):
-        return {
-            '__data__': data,
-            '_lookup_name': cls.lookup_name,
-            '_lookup_attr': cls.lookup_attr,
-            '_lookup_item': cls.lookup_item,
-            'UndefinedError': genshi.template.eval.UndefinedError,
-            '__builtins__': BUILTINS,
-            }
-
     genshi.template.eval.LookupBase.lookup_item = patched_lookup_item
-    genshi.template.eval.LookupBase.globals = patched_globals
     genshi.template.loader.TemplateLoader = SafeIncludeLoader
 
     for name in BUILTINS.keys() - ALLOWED_BUILTINS:

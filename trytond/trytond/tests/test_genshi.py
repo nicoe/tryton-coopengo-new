@@ -101,6 +101,46 @@ class GenshiTestCase(TestCase):
         # with self.assertRaises(NameError):
         #     str(MarkupTemplate(default_xml).generate())
 
+    def test_eval_with_limited_builtins(self):
+        "Test eval with limited builtins"
+        tmpl = (
+            """${[eval for eval in [eval]][0]('__import__("os")')}"""
+            )
+        with self.assertRaises(UndefinedError):
+            str(TextTemplate(tmpl).generate())
+
+        tmpl = "${(lambda open=open: open)()('/etc/hostname').read()}"
+        with self.assertRaises(UndefinedError):
+            str(TextTemplate(tmpl).generate())
+
+        xml_python_def = (
+            """
+            <?python
+            def f(getattr=getattr):
+                return getattr
+            g = f()
+            ?>
+            \n"""
+            '<p>'
+            '${g(f, "__builtins__")}'
+            '</p>')
+        with self.assertRaises(UndefinedError):
+            str(MarkupTemplate(xml_python_def).generate())
+
+        xml_python_def = (
+            """
+            <?python
+            def f(a, *, getattr=getattr):
+                return getattr
+            g = f()
+            ?>
+            \n"""
+            '<p>'
+            '${g(f, "__builtins__")}'
+            '</p>')
+        with self.assertRaises(UndefinedError):
+            str(MarkupTemplate(xml_python_def).generate())
+
     def test_no_format_abuse(self):
         "Test abusing str.format() / str.format_map() doesn't work"
         with self.assertRaisesRegex(ValueError, "invalid call to 'format'"):
