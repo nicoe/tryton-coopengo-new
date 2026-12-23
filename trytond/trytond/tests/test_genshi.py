@@ -1,6 +1,5 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
-import unittest
 
 from genshi.template import MarkupTemplate, TextTemplate
 from genshi.template.eval import UndefinedError
@@ -24,7 +23,7 @@ class GenshiTestCase(TestCase):
     def test_no_private_attribute(self):
         "Test no private attribute"
         with self.assertRaisesRegex(
-                ValueError, r"invalid attribute '__getattribute__'"):
+                ValueError, r"forbidden attribute '__getattribute__'"):
             str(TextTemplate("${True.__getattribute__}").generate())
 
     def test_no_import(self):
@@ -47,59 +46,21 @@ class GenshiTestCase(TestCase):
         with self.assertRaises(UndefinedError):
             str(TextTemplate("${True[key]}").generate(key='__getattribute__'))
 
-    def test_no_access_to_dangerous_internals(self):
-        "Test no access to dangerous internals"
+    def test_no_access_to_forbidden_attributes(self):
+        "Test no access to forbidden attributes"
         with self.assertRaisesRegex(
-                ValueError, "invalid attribute 'gi_frame'"):
+                ValueError, "forbidden attribute 'gi_frame'"):
             str(TextTemplate("${(y for y in []).gi_frame}")
                 .generate())
 
-    def test_no_include_absolute_files_for_data_template(self):
-        "Test no include of absolute files for data templates"
+    def test_no_include_in_template_from_string(self):
+        "Test no include in template from string"
         include_xml = (
             '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
             '<xi:include href="/etc/hostname" parse="text"/>'
             '</p>')
         with self.assertRaises(TemplateNotFound):
             str(MarkupTemplate(include_xml).generate())
-
-    def test_no_relative_include_for_data_template(self):
-        "Test no relative include for data templates"
-        include_xml = (
-            '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
-            '<xi:include href="README.rst" parse="text"/>'
-            '</p>')
-        with self.assertRaises(TemplateNotFound):
-            str(MarkupTemplate(include_xml).generate())
-
-    def test_no_genshi_eval_with_default_builtins(self):
-        "Test abusing the genshi evaluation with builtin names"
-        tmpl = (
-            """${[eval for eval in [eval]][0]('__import__("os")')}"""
-            )
-        with self.assertRaises(NameError):
-            str(TextTemplate(tmpl).generate())
-
-        tmpl = "${(lambda open=open: open)()('/etc/hostname').read()}"
-        with self.assertRaises(NameError):
-            str(TextTemplate(tmpl).generate())
-
-        # Coog keeps a sandboxed getattr in templates: the attribute name is
-        # refused at runtime with a SandboxError instead of a NameError on
-        # getattr (test_genshi_coog.GenshiCoogTestCase.test_getattr)
-        # default_xml = (
-        #     """
-        #     <?python
-        #     def f(getattr=getattr):
-        #         return getattr
-        #     g = f()
-        #     ?>
-        #     \n"""
-        #     '<p>'
-        #     '${g(f, "__builtins__")}'
-        #     '</p>')
-        # with self.assertRaises(NameError):
-        #     str(MarkupTemplate(default_xml).generate())
 
     def test_eval_with_limited_builtins(self):
         "Test eval with limited builtins"
@@ -141,38 +102,77 @@ class GenshiTestCase(TestCase):
         with self.assertRaises(UndefinedError):
             str(MarkupTemplate(xml_python_def).generate())
 
+        xml_python_def = (
+            """
+            <?python
+            def f():
+                return __import__('os')
+            g = f()
+            ?>
+            \n"""
+            '<p>'
+            '${g.getuid()}'
+            '</p>')
+        with self.assertRaisesRegex(ValueError, "invalid name '__import__'"):
+            str(MarkupTemplate(xml_python_def).generate())
+
+        xml_python_def = (
+            """
+            <?python
+            @(lambda f: __import__('os').getuid())
+            def f():
+                pass
+            ?>
+            \n"""
+            '<p>'
+            '</p>')
+        with self.assertRaisesRegex(ValueError, "invalid name '__import__'"):
+            str(MarkupTemplate(xml_python_def).generate())
+
+        xml_python_def = (
+            """
+            <?python
+            class A:
+                open = open
+            h = A.open('/etc/hostname').read()
+            ?>
+            \n"""
+            '<p>'
+            '${h}'
+            '</p>')
+        with self.assertRaises(UndefinedError):
+            str(MarkupTemplate(xml_python_def).generate())
+
     def test_no_format_abuse(self):
         "Test abusing str.format() / str.format_map() doesn't work"
-        with self.assertRaisesRegex(ValueError, "invalid call to 'format'"):
+        with self.assertRaisesRegex(ValueError, "forbidden call to 'format'"):
             str(TextTemplate("${'{0.__globals__}'.format(f)}")
                 .generate(f=lambda x: x))
-        with self.assertRaisesRegex(ValueError, "invalid call to 'format'"):
+        with self.assertRaisesRegex(ValueError, "forbidden call to 'format'"):
             str(TextTemplate("${'{h.__globals__}'.format(h=f)}")
                 .generate(f=lambda x: x))
-        with self.assertRaisesRegex(ValueError, r"invalid call to 'format'"):
+        with self.assertRaisesRegex(ValueError, r"forbidden call to 'format'"):
             str(TextTemplate("${str.format('{0.__globals__}', f)}")
                 .generate(f=lambda x: x))
 
         with self.assertRaisesRegex(
-                ValueError, "invalid call to 'format_map'"):
+                ValueError, "forbidden call to 'format_map'"):
             str(TextTemplate("${'{0.__globals__}'.format_map([f])}")
                 .generate(f=lambda x: x))
 
     def test_abusing_map(self):
         "Test abusing map to gain access to forbidden callables"
-        with self.assertRaisesRegex(ValueError, "invalid attribute 'format'"):
+        with self.assertRaisesRegex(
+                ValueError, "forbidden attribute 'format'"):
             str(TextTemplate("${map('{0.__globals__}'.format, [f])}")
                 .generate(f=lambda x: x))
 
         with self.assertRaisesRegex(
-                ValueError, "invalid attribute 'format_map'"):
+                ValueError, "forbidden attribute 'format_map'"):
             str(TextTemplate(
                     "${map(str.format_map, ['{x.__globals__}'], [{'x': f}])}")
                 .generate(f=lambda x: x))
 
-    @unittest.skip(
-        "Coog: the sandbox refuses the code before genshi fails on it, "
-        "this test swallows that error (see test_genshi_coog)")
     def test_no_fstring_abuse(self):
         "Test abusing f-string doesn't work"
         with self.assertRaises(ValueError):
@@ -181,13 +181,13 @@ class GenshiTestCase(TestCase):
                         """${f'{hack.__globals__["__builtins__"]}'}""")
                     .generate(hack=lambda x: x))
             except Exception as e:
+                # As Genshi currently does not support f-string we're mimicking
+                # a ValueError. In the future ValueError should be raised by
+                # our ASTTransformer
                 genshi_msg = "Unhandled node type <class 'ast.JoinedStr'>"
                 if e.args and e.args[0] == genshi_msg:
                     raise ValueError
 
-    @unittest.skip(
-        "Coog: the sandbox refuses the code before genshi fails on it, "
-        "this test swallows that error (see test_genshi_coog)")
     def test_no_match_abuse(self):
         "Test abusing match statement doesn't work"
 
@@ -206,6 +206,9 @@ class GenshiTestCase(TestCase):
             try:
                 str(MarkupTemplate(tmpl).generate(o=A()))
             except Exception as e:
+                # As Genshi currently does not support match statements we're
+                # mimicking a ValueError. In the future ValueError should be
+                # raised by our ASTTransformer
                 genshi_msg = "Unhandled node type <class 'ast.Match'>"
                 if e.args and e.args[0] == genshi_msg:
                     raise ValueError
@@ -224,3 +227,15 @@ class GenshiTestCase(TestCase):
 
         with self.assertRaises(ValueError):
             str(MarkupTemplate(tmpl).generate(o=A))
+
+    def test_no_with_abuse(self):
+        "Test abusing with statements"
+        tmpl = """
+        <?python
+        with __import__('subprocess').call('/bin/ls'):
+            pass
+        ?>
+        <p></p>
+        """
+        with self.assertRaises(ValueError):
+            str(MarkupTemplate(tmpl).generate())
